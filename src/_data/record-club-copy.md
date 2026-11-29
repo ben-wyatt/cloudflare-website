@@ -90,7 +90,7 @@ The group’s listening year, told through the records and notes you left for on
 
 ## Liner Notes source note
 
-Made from this group’s album picks, standout tracks, favorites and notes, with Spotify track details, Last.fm tags and audience sizes, MusicBrainz artist facts, and places from © OpenStreetMap contributors on a Natural Earth map.
+Made from this group’s album picks, standout tracks, favorites and notes, with Spotify track details, Last.fm tags and audience sizes, MusicBrainz artist facts, and places from © OpenStreetMap contributors on Natural Earth and US Census maps.
 
 ## Liner Notes unlock explanation
 

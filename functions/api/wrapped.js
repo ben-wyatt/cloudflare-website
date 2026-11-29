@@ -128,7 +128,8 @@ export async function loadWrappedRows(db, groupId) {
     ).bind(RECORD_SEASON, groupId),
     // Who made each record and where they are from (scripts/fetch-album-facts.mjs, with gaps
     // filled by scripts/fill-artist-places.mjs), with map
-    // coordinates for the begin area, or the country when the area is unknown (record_places).
+    // coordinates for the begin area, or the country when the area is unknown, and the place's
+    // OpenStreetMap name, which gives its state for the US map (record_places).
     db.prepare(
       `WITH group_facts AS (
          SELECT f.spotify_album_id AS spotifyAlbumId,
@@ -146,7 +147,8 @@ export async function loadWrappedRows(db, groupId) {
        SELECT g.spotifyAlbumId, g.artistName, g.artistType, g.country, g.similarJson,
          coalesce(pa.lat, pc.lat) AS lat,
          coalesce(pa.lon, pc.lon) AS lon,
-         CASE WHEN pa.lat IS NOT NULL THEN g.area ELSE '' END AS placeArea
+         CASE WHEN pa.lat IS NOT NULL THEN g.area ELSE '' END AS placeArea,
+         CASE WHEN pa.lat IS NOT NULL THEN pa.display_name ELSE '' END AS placeName
        FROM group_facts g
        LEFT JOIN record_places pa ON pa.country = g.country AND pa.area = g.area AND g.area <> ''
        LEFT JOIN record_places pc ON pc.country = g.country AND pc.area = ''`,

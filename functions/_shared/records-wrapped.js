@@ -1,6 +1,6 @@
 import { generateWrappedCards } from "./wrapped-cards.js";
 
-export const WRAPPED_ALGORITHM_VERSION = 6;
+export const WRAPPED_ALGORITHM_VERSION = 7;
 
 function compareText(left, right) {
   return String(left || "").localeCompare(String(right || ""), "en", { sensitivity: "base" });

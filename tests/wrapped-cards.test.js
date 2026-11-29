@@ -90,7 +90,7 @@ test("Liner Notes pairs its mirror-image awards on one slide each", () => {
 
 const albumFacts = (rows) => rows.map(([spotifyAlbumId, artistName, artistType, country, similar = [], place = null]) => ({
   spotifyAlbumId, artistName, artistType, country, similarJson: JSON.stringify(similar),
-  lat: place?.[0] ?? null, lon: place?.[1] ?? null, placeArea: place?.[2] ?? "",
+  lat: place?.[0] ?? null, lon: place?.[1] ?? null, placeArea: place?.[2] ?? "", placeName: place?.[3] ?? "",
 }));
 const facts = albumFacts([
   ["shared", "Echo", "Group", "US", [], [40.65, -73.95, "Brooklyn"]],
@@ -118,6 +118,57 @@ test("Passport stamps pins each artist's hometown and lets a listener focus thei
   assert.deepEqual(country.artists.map((artist) => artist.name).sort(), ["DJ", "Pop Star"]);
   assert.ok(stamps.map.pins.every((pin) => pin.x >= 0 && pin.x <= stamps.map.width && pin.y >= 0 && pin.y <= stamps.map.height));
   assert.equal(stamps.ranking.find((row) => row.name === "blair").view.mapFocus, "blair");
+});
+
+test("Passport pins merge a city's many names first, and never across a border", () => {
+  const crowded = albumFacts([
+    ["shared", "Echo", "Group", "US", [], [40.65, -73.95, "Brooklyn"]],
+    ["b2", "Echo", "Group", "US", [], [40.65, -73.95, "Brooklyn"]],
+    ["c4", "DJ", "Person", "US", [], [40.71, -74.01, "New York City"]],
+    ["a3", "Pop Star", "Person", "US", [], [40.71, -74.01, "New York City"]],
+    ["c2", "MC Two", "Person", "US", [], [40.71, -74.01, "New York City"]],
+    ["a4", "Blue Band", "Group", "US", [], [39.95, -75.17, "Philadelphia"]],
+    ["c1", "MC One", "Person", "US", [], [39.95, -75.17, "Philadelphia"]],
+    ["a2", "Old Band", "Group", "GB", [], [51.5, -0.12, "London"]],
+    ["b4", "Quartet", "Group", "CA", [], [48.43, -123.37, "Victoria"]],
+    ["c3", "Singer", "Person", "US", [], [47.61, -122.33, "Seattle"]],
+  ]);
+  const stamps = generateWrappedCards({ season: 2026, picks, facts: crowded }).find((entry) => entry.id === "passport-stamps");
+  // Brooklyn and New York City are one city; Philadelphia is its neighbor on the same pin.
+  const east = stamps.map.pins.find((pin) => pin.artists.some((artist) => artist.name === "Blue Band"));
+  assert.equal(east.place, "New York City / Philadelphia, United States");
+  assert.equal(east.artists.length, 6);
+  assert.match(stamps.fact, /^Most-stamped place: New York City \/ Philadelphia, United States/);
+  // Victoria and Seattle sit close together but in two countries.
+  assert.ok(stamps.map.pins.some((pin) => pin.place === "Victoria, Canada"));
+  assert.ok(stamps.map.pins.some((pin) => pin.place === "Seattle, United States"));
+});
+
+test("Domestic flights maps the American artists by state, closer up", () => {
+  const american = albumFacts([
+    ["shared", "Echo", "Group", "US", [], [40.65, -73.95, "Brooklyn", "Brooklyn, Kings County, City of New York, New York, United States"]],
+    ["b2", "Echo", "Group", "US", [], [40.65, -73.95, "Brooklyn", "Brooklyn, Kings County, City of New York, New York, United States"]],
+    ["c4", "DJ", "Person", "US", [], [40.77, -74.2, "East Orange", "East Orange, Essex County, New Jersey, 07017, United States"]],
+    ["a3", "Pop Star", "Person", "US", [], [38.9, -77.04, "Washington, D.C.", "Washington, District of Columbia, United States"]],
+    ["a4", "Blue Band", "Group", "US", [], [36.16, -86.78, "Nashville", "Nashville, Davidson County, Tennessee, United States"]],
+    ["c1", "MC One", "Person", "US", [], [35.15, -90.05, "Memphis", "Memphis, Shelby County, Tennessee, United States"]],
+    ["c2", "MC Two", "Person", "US", [], [34.05, -118.24, "Los Angeles", "Los Angeles, California, United States"]],
+    ["c3", "Singer", "Person", "US", [], [21.3, -157.86, "Honolulu", "Honolulu, Hawaii, United States"]],
+    ["a2", "Old Band", "Group", "GB", [], [51.5, -0.12, "London", "London, Greater London, England, United Kingdom"]],
+    ["b3", "Club", "Person", "GB", [], [51.5, -0.12, "London", "London, Greater London, England, United Kingdom"]],
+  ]);
+  const cards = generateWrappedCards({ season: 2026, picks, facts: american });
+  const flights = cards.find((entry) => entry.id === "domestic-flights");
+  assert.equal(cards.indexOf(flights), cards.findIndex((entry) => entry.id === "passport-stamps") + 1);
+  // Honolulu is off the lower-48 map, and D.C. is not a state.
+  assert.equal(flights.stat.value, 4);
+  assert.match(flights.stat.unit, /^states, plus D\.C\., /);
+  assert.equal(flights.fact, "Most-stamped state: Tennessee, home to 2 of the artists.");
+  assert.ok(flights.map.pins.every((pin) => pin.x >= 0 && pin.x <= flights.map.width && pin.y >= 0 && pin.y <= flights.map.height));
+  const places = flights.map.pins.map((pin) => pin.place).sort();
+  assert.deepEqual(places, ["Brooklyn, New York / East Orange, New Jersey", "Los Angeles, California", "Memphis, Tennessee",
+    "Nashville, Tennessee", "Washington, D.C."]);
+  assert.equal(flights.map.pins.some((pin) => pin.artists.some((artist) => artist.name === "Singer")), false);
 });
 
 test("Band Kid and Solo Stan share one slide, from the artists' MusicBrainz types", () => {

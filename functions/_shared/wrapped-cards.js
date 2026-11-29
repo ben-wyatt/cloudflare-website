@@ -1,4 +1,5 @@
 import { MAP_HEIGHT, MAP_WIDTH, project } from "./equal-earth.js";
+import { US_MAP_HEIGHT, US_MAP_WIDTH, onUSMap, projectUS } from "./us-albers.js";
 import { closerThanNow } from "./history-events.js";
 
 const GENRES = [
@@ -594,38 +595,34 @@ export function generateWrappedCards({
   };
   const stamped = unique.filter(placeOf);
   const roomCountries = countriesOf(unique);
-  if (stamped.length >= 3 && roomCountries.length >= 2) {
-    // Pins that land on the same spot merge; an artist with no known hometown sits on their
-    // country instead, and says so.
-    const pins = new Map();
-    for (const row of stamped) {
-      const place = placeOf(row);
-      const [x, y] = project(Number(place.lon), Number(place.lat));
-      const key = `${place.placeArea ? "" : "country:"}${Math.round(x)},${Math.round(y)}`;
-      if (!pins.has(key)) {
-        pins.set(key, { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, country: !place.placeArea,
-          countryName: countryName(place.country), areas: new Map(), artists: [], people: [] });
-      }
-      const pin = pins.get(key);
-      if (place.placeArea) pin.areas.set(place.placeArea, (pin.areas.get(place.placeArea) || 0) + 1);
-      const name = artistOf(row);
-      const artist = pin.artists.find((item) => item.name === name);
-      if (artist) artist.pickers = [...new Set([...artist.pickers, ...pickersOf(row)])].sort(byName);
-      else pin.artists.push({ name, pickers: pickersOf(row) });
-      pin.people = [...new Set([...pin.people, ...pickersOf(row)])].sort(byName);
-    }
-    // Pins a few pixels apart would cover each other, so nearby places merge into the
-    // biggest one nearby (New York takes in Rhinebeck), keeping every artist.
-    const MERGE_DISTANCE = 5;
+  // Pins that land on the same spot merge; an artist with no known hometown sits on their
+  // country instead, and says so. Then pins a few pixels apart would cover each other, so
+  // nearby places merge into the biggest one nearby in the same country, keeping every
+  // artist. First a city takes in its boroughs and suburbs (New York City takes in Brooklyn
+  // and Queens) and goes by its most common name, counting all their records; then cities a
+  // few pixels apart share a pin named for the biggest (New York City / Philadelphia), so one
+  // city's many names cannot outvote a bigger neighbor. `whereOf` names a place's wider
+  // place for the label: its country on the world map, its state on the US map.
+  const METRO_KM = 40;
+  const MERGE_DISTANCE = 5;
+  const kmBetween = (a, b) => {
+    const rad = Math.PI / 180;
+    const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2
+      + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  };
+  const topAreas = (pin) => [...pin.areas].sort((a, b) => b[1] - a[1] || byName(a[0], b[0])).map(([area]) => area);
+  const mergeNear = (list, isNear) => {
     const merged = [];
-    for (const pin of [...pins.values()].sort((a, b) => b.artists.length - a.artists.length || a.x - b.x)) {
-      const near = merged.find((other) => other.country === pin.country
-        && Math.hypot(other.x - pin.x, other.y - pin.y) < MERGE_DISTANCE);
+    for (const pin of [...list].sort((a, b) => b.artists.length - a.artists.length || a.x - b.x)) {
+      const near = merged.find((other) => other.country === pin.country && other.countryName === pin.countryName
+        && isNear(other, pin));
       if (!near) {
         merged.push(pin);
         continue;
       }
       for (const [area, count] of pin.areas) near.areas.set(area, (near.areas.get(area) || 0) + count);
+      for (const [area, where] of pin.wheres) if (!near.wheres.has(area)) near.wheres.set(area, where);
       for (const artist of pin.artists) {
         const same = near.artists.find((item) => item.name === artist.name);
         if (same) same.pickers = [...new Set([...same.pickers, ...artist.pickers])].sort(byName);
@@ -633,15 +630,60 @@ export function generateWrappedCards({
       }
       near.people = [...new Set([...near.people, ...pin.people])].sort(byName);
     }
-    pins.clear();
-    merged.forEach((pin, index) => pins.set(index, pin));
-    for (const pin of pins.values()) {
-      const areas = [...pin.areas].sort((a, b) => b[1] - a[1] || byName(a[0], b[0])).map(([area]) => area);
-      pin.place = pin.country ? `Somewhere in ${pin.countryName}` : `${areas.slice(0, 2).join(" / ")}, ${pin.countryName}`;
-      delete pin.areas;
-      delete pin.countryName;
+    return merged;
+  };
+  // "New York City / Brooklyn, New York", or each name with its own state when they differ;
+  // a name that already says its wider place ("New Jersey", "Washington, D.C.") stands alone.
+  const placeLabel = (names, wheres) => {
+    const suffix = (name) => {
+      const where = wheres.get(name) || "";
+      return !where || name.toLowerCase() === where.toLowerCase() || /, D\.C\.$/.test(name) ? "" : `, ${where}`;
+    };
+    const shared = names.every((name) => suffix(name) === suffix(names[0]));
+    return shared ? `${names.join(" / ")}${suffix(names[0])}` : names.map((name) => `${name}${suffix(name)}`).join(" / ");
+  };
+  function buildPins(rows, projectPoint, whereOf) {
+    const pins = new Map();
+    for (const row of rows) {
+      const place = placeOf(row);
+      const [x, y] = projectPoint(Number(place.lon), Number(place.lat));
+      const key = `${place.placeArea ? "" : "country:"}${Math.round(x)},${Math.round(y)}`;
+      if (!pins.has(key)) {
+        pins.set(key, { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, lat: Number(place.lat), lon: Number(place.lon),
+          country: !place.placeArea, countryName: countryName(place.country), areas: new Map(), wheres: new Map(),
+          artists: [], people: [] });
+      }
+      const pin = pins.get(key);
+      if (place.placeArea) {
+        pin.areas.set(place.placeArea, (pin.areas.get(place.placeArea) || 0) + 1);
+        if (!pin.wheres.has(place.placeArea)) pin.wheres.set(place.placeArea, whereOf(place));
+      }
+      const name = artistOf(row);
+      const artist = pin.artists.find((item) => item.name === name);
+      if (artist) artist.pickers = [...new Set([...artist.pickers, ...pickersOf(row)])].sort(byName);
+      else pin.artists.push({ name, pickers: pickersOf(row) });
+      pin.people = [...new Set([...pin.people, ...pickersOf(row)])].sort(byName);
     }
-    const pinList = [...pins.values()].sort((a, b) => b.artists.length - a.artists.length || byName(a.place, b.place));
+    const metros = mergeNear(pins.values(), (a, b) => kmBetween(a, b) < METRO_KM);
+    for (const metro of metros) {
+      const [name, second] = topAreas(metro);
+      const total = [...metro.areas.values()].reduce((sum, count) => sum + count, 0);
+      metro.areas = name ? new Map([[name, total]]) : new Map();
+      metro.alias = second;
+    }
+    const merged = mergeNear(metros, (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < MERGE_DISTANCE);
+    for (const pin of merged) {
+      // A pin that is one city also names its next place (Miraloma Park / Oakland).
+      const names = topAreas(pin).slice(0, 2);
+      if (names.length < 2 && pin.alias) names.push(pin.alias);
+      pin.place = pin.country ? `Somewhere in ${pin.countryName}` : placeLabel(names, pin.wheres);
+      for (const field of ["areas", "wheres", "alias", "countryName", "lat", "lon"]) delete pin[field];
+    }
+    return merged.sort((a, b) => b.artists.length - a.artists.length || byName(a.place, b.place));
+  }
+
+  if (stamped.length >= 3 && roomCountries.length >= 2) {
+    const pinList = buildPins(stamped, project, (place) => countryName(place.country));
     const busiest = pinList.find((pin) => !pin.country);
     const travellers = contributors.map((listener) => ({ listener, label: listener.username,
       countries: countriesOf(byPerson.get(listener.id)).map(([country]) => country) }))
@@ -663,6 +705,54 @@ export function generateWrappedCards({
               stat: { value: entry.countries.length,
                 unit: `${entry.countries.length === 1 ? "country" : "countries"} on ${entry.label}’s list` } },
           })) }));
+  }
+
+  // Domestic flights: the same pins on a map of the lower 48, where most of the room's
+  // artists come from, with each place's state from its OpenStreetMap name.
+  const stateOf = (place) => String(place?.placeName || "").split(", ")
+    .filter((part) => part && part !== "United States" && !/^\d/.test(part)).at(-1) || "";
+  const onUS = (row) => {
+    const place = placeOf(row);
+    return Boolean(place && place.country === "US" && place.placeArea && stateOf(place)
+      && onUSMap(Number(place.lon), Number(place.lat)));
+  };
+  const usRows = unique.filter(onUS);
+  const DC = "District of Columbia";
+  const statesOf = (rows) => [...new Set(rows.filter(onUS).map((row) => stateOf(placeOf(row))))]
+    .sort((a, b) => (a === DC) - (b === DC) || byName(a, b));
+  const roomStates = statesOf(unique);
+  const stateCount = (states) => states.filter((state) => state !== DC).length;
+  const stateList = (states) => states.map((state) => (state === DC ? "D.C." : state)).join(", ");
+  if (usRows.length >= 5 && stateCount(roomStates) >= 3) {
+    const usPins = buildPins(usRows, projectUS, stateOf);
+    const artistsByState = new Map();
+    for (const row of usRows) {
+      const state = stateOf(placeOf(row));
+      if (!artistsByState.has(state)) artistsByState.set(state, new Set());
+      artistsByState.get(state).add(artistOf(row));
+    }
+    const [topState, topArtists] = [...artistsByState].filter(([state]) => state !== DC)
+      .sort((a, b) => b[1].size - a[1].size || byName(a[0], b[0]))[0];
+    const flyers = contributors.map((listener) => {
+      const states = statesOf(byPerson.get(listener.id));
+      return { listener, label: listener.username, states, count: stateCount(states) };
+    }).filter((entry) => entry.states.length)
+      .sort((a, b) => b.count - a.count || b.states.length - a.states.length || byName(a.label, b.label));
+    const frequent = flyers.filter((entry) => entry.count === flyers[0].count);
+    const unit = (count, whose) => `${count === 1 ? "state" : "states"}${whose}`;
+    const withDC = (states) => (states.includes(DC) ? ", plus D.C.," : "");
+    cards.push(card("domestic-flights", "Domestic flights.",
+      "Where the American artists are from, closer up.",
+      { stat: { value: stateCount(roomStates),
+        unit: `${unit(stateCount(roomStates), "")}${withDC(roomStates)} the room’s American artists come from` },
+        fact: topArtists.size >= 2 ? `Most-stamped state: ${topState}, home to ${topArtists.size} of the artists.` : "",
+        map: { width: US_MAP_WIDTH, height: US_MAP_HEIGHT, src: "/assets/images/us-outline.svg", pins: usPins },
+        noDefault: true,
+        ranking: flyers.slice(0, 8).map((entry) => rankRow(entry.label, entry.count, plural(entry.count, "state", "states"), {
+          highlight: frequent.includes(entry), sub: stateList(entry.states), people: [entry.label],
+          view: { mapFocus: entry.label, chips: entry.states.map((state) => (state === DC ? "D.C." : state)), fact: "",
+            stat: { value: entry.count, unit: `${unit(entry.count, "")}${withDC(entry.states)} on ${entry.label}’s list` } },
+        })) }));
   }
 
   // Who reaches furthest past English. Albums without a known language are left out.
