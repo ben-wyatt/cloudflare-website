@@ -1284,6 +1284,7 @@ button.wrapped-rank-row:focus-visible {
 /* Strip: every record (or pair) as a dot on one axis; overlapping dots stack upward. */
 .wrapped-strip {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
   max-width: 44rem;
 }

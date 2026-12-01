@@ -282,7 +282,11 @@
   elements.numbers.addEventListener("change", renderBoard);
   fetch("/api/auth/me", { credentials: "same-origin" })
     .then((response) => response.json())
-    .then((session) => { elements.memberName.textContent = session?.user?.username || ""; })
+    .then((session) => {
+      elements.memberName.textContent = session?.user?.username || "";
+      // The numbers toggle is a tool for owners, not part of the game.
+      document.getElementById("ask-developer-tools").hidden = !session?.user?.recordClubOwner;
+    })
     .catch(() => {});
   start();
 })();
