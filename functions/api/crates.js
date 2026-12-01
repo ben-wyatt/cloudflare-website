@@ -3,6 +3,7 @@ import { publicPuzzle } from "../_shared/crates.js";
 import { HttpError, handleApiError, json, requireDb } from "../_shared/http.js";
 import { requireRecordGames } from "../_shared/record-access.js";
 import { RECORD_SEASON } from "../_shared/records-config.js";
+import { recordVisit } from "../_shared/record-activity.js";
 
 // Crates puzzles for the player's group, in order; ?n= picks one, otherwise one at random.
 // Crates rounds happen in the page, so they do not count toward unlocking Liner Notes.
@@ -34,7 +35,8 @@ async function coversFor(db, payload) {
   return new Map((result.results || []).map((row) => [row.spotifyId, row.imageUrl]));
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(context) {
+  const { request, env } = context;
   try {
     const user = await requireUser(env, request);
     requireGameAccess(env, user);
@@ -46,6 +48,7 @@ export async function onRequestGet({ request, env }) {
       ? asked - 1
       : crypto.getRandomValues(new Uint32Array(1))[0] % puzzles.length;
     const payload = puzzles[index];
+    recordVisit({ db, user, page: "crates", context });
     return json({
       number: index + 1,
       count: puzzles.length,

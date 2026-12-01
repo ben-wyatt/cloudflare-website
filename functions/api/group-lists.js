@@ -2,14 +2,17 @@ import { requireUser } from "../_shared/auth.js";
 import { HttpError, handleApiError, json, requireDb } from "../_shared/http.js";
 import { requireWrappedAccess } from "../_shared/record-access.js";
 import { RECORD_SEASON } from "../_shared/records-config.js";
+import { recordVisit } from "../_shared/record-activity.js";
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(context) {
+  const { request, env } = context;
   try {
     const user = await requireUser(env, request);
     if (!user.groupId) throw new HttpError("This account is not in a Record Club group.", 403, "group_required");
     const db = requireDb(env);
     // Everyone's lists give away the games' answers, so they open with Wrapped.
     await requireWrappedAccess(db, env, user);
+    recordVisit({ db, user, page: "lists", context });
     const [members, albums, standouts, favorites] = await db.batch([
       db.prepare(
         `SELECT id AS userId, username

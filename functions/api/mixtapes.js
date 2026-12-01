@@ -3,10 +3,12 @@ import { HttpError, handleApiError, json, requireDb } from "../_shared/http.js";
 import { buildMixtapes } from "../_shared/mixtapes.js";
 import { requireRecordGames } from "../_shared/record-access.js";
 import { RECORD_SEASON } from "../_shared/records-config.js";
+import { recordVisit } from "../_shared/record-activity.js";
 
 // A new Mixtapes round from the player's group: four friends, four records each.
 // Like Crates, a round happens in the page, so it does not count toward unlocking Liner Notes.
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(context) {
+  const { request, env } = context;
   try {
     const user = await requireUser(env, request);
     requireRecordGames(env, user);
@@ -24,6 +26,7 @@ export async function onRequestGet({ request, env }) {
     if (!puzzle) {
       throw new HttpError("Mixtapes needs four friends in your group with at least four records that nobody else picked.", 404, "not_enough_lists");
     }
+    recordVisit({ db, user, page: "mixtapes", context });
     return json({ puzzle });
   } catch (error) {
     return handleApiError(error);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { onRequestGet } from "../functions/api/activity.js";
-import { activitySince, buildActivity, canSeeActivity, SITTING_GAP_MS } from "../functions/_shared/record-activity.js";
+import { activitySince, buildActivity, canSeeActivity, recordVisit, SITTING_GAP_MS } from "../functions/_shared/record-activity.js";
 import { onRequest } from "../functions/records/_middleware.js";
 
 const ben = { id: "u-ben", username: "ben", groupId: "badabing" };
@@ -85,6 +85,15 @@ test("plays become per-person totals, unlock state and sittings in the feed", ()
       { userId: "c", kind: "finish", game: "flip-side", at: at(-300) },
       { userId: "c", kind: "sign-in", game: null, at: at(30) },
       { userId: "c", kind: "start", game: "flip-side", at: at(31) },
+      // Visits: eman opens Liner Notes twice in a sitting, karin is dealt two Crates puzzles.
+      { userId: "e", kind: "visit", game: "liner-notes", at: at(61) },
+      { userId: "e", kind: "visit", game: "liner-notes", at: at(61.5) },
+      { userId: "k", kind: "visit", game: "crates", at: at(40) },
+      { userId: "k", kind: "visit", game: "crates", at: at(44) },
+    ],
+    visits: [
+      { userId: "e", page: "liner-notes", visits: 2, today: 2, first: at(61), last: at(61.5) },
+      { userId: "k", page: "crates", visits: 2, today: 2, first: at(40), last: at(44) },
     ],
     lastActive: [{ userId: "c", at: at(31) }],
     groupPicks: [{ groupId: "badabing", pickers: 14 }],
@@ -93,18 +102,54 @@ test("plays become per-person totals, unlock state and sittings in the feed", ()
   assert.deepEqual(activity.people.map((person) => person.username), ["eman", "claire", "karin"]);
   const [eman, claire, karin] = activity.people;
   assert.equal(eman.unlocked, true);
-  assert.equal(eman.lastActive, at(60));
+  assert.equal(eman.lastActive, at(61.5));
+  assert.equal(eman.seenLinerNotes, true);
   assert.equal(claire.rounds, 3);
   assert.equal(claire.unlocked, false);
   assert.equal(claire.lastActive, at(31));
   assert.equal(karin.noGames, true);
-  assert.deepEqual(activity.totals, { people: 3, playedToday: 1, roundsToday: 10, unlocked: 1, activeNow: 1 });
+  assert.equal(karin.seenLinerNotes, false);
+  assert.equal(karin.lastActive, at(44));
+  // karin played Crates today, which counts as playing but not as rounds.
+  assert.deepEqual(activity.totals, { people: 3, playedToday: 2, roundsToday: 10, unlocked: 1, seenLinerNotes: 1, activeNow: 1 });
 
-  assert.deepEqual(activity.feed.map((item) => [item.username, item.kind, item.finished ?? null, item.from, item.to]), [
+  assert.deepEqual(activity.feed.map((item) => [item.username, item.kind, item.finished ?? item.visits ?? null, item.from, item.to]), [
+    ["eman", "visit", 2, at(61), at(61.5)],
     ["eman", "play", 1, at(36), at(60)],
+    ["karin", "visit", 2, at(40), at(44)],
     ["claire", "play", 0, at(31), at(31)],
     ["claire", "sign-in", null, at(30), at(30)],
     ["eman", "play", 2, at(0), at(15)],
     ["claire", "play", 1, at(-300), at(-300)],
   ]);
+});
+
+test("a visit is saved after the response, merged with a repeat, and never breaks the page", async () => {
+  const calls = [];
+  const db = {
+    prepare(sql) {
+      return { bind(...args) { calls.push({ sql, args }); return this; }, async run() { return { success: true }; } };
+    },
+  };
+  const waited = [];
+  const now = Date.parse("2026-12-01T17:00:00.000Z");
+  await recordVisit({ db, user: { id: "e" }, page: "liner-notes", context: { waitUntil: (promise) => waited.push(promise) }, now });
+  assert.equal(waited.length, 1);
+  assert.match(calls[0].sql, /INSERT INTO record_page_visits[\s\S]*WHERE NOT EXISTS/);
+  assert.deepEqual(calls[0].args, ["e", "liner-notes", "2026-12-01T17:00:00.000Z", "2026-12-01T16:58:00.000Z"]);
+  await recordVisit({ db, user: { id: "e" }, page: "crates", now });
+  assert.equal(calls[1].args[3], "2026-12-01T16:59:55.000Z");
+
+  // Unknown pages and signed-out users write nothing; a failing database is swallowed.
+  assert.equal(recordVisit({ db, user: { id: "e" }, page: "ballot", now }), null);
+  assert.equal(recordVisit({ db, user: null, page: "crates", now }), null);
+  const broken = { prepare() { throw new Error("no such table: record_page_visits"); } };
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    await recordVisit({ db: broken, user: { id: "e" }, page: "mixtapes", now });
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(calls.length, 2);
 });

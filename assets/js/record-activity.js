@@ -11,12 +11,20 @@
     people: byId("activity-people")?.querySelector("tbody"),
     feed: byId("activity-feed"),
     feedEmpty: byId("activity-feed-empty"),
+    visitsFrom: byId("activity-visits-from"),
   };
   if (!elements.loading) return;
 
   const REFRESH_MS = 15_000;
   const NOW_MS = 5 * 60 * 1000;
   const GAMES = { "who-picked-it": "Return to Sender", "match-the-record": "Staff Picks", "flip-side": "Flip Side" };
+  // Pages that are not games: what a visit to each one is called.
+  const PAGES = {
+    "liner-notes": { name: "Liner Notes", visit: "opened Liner Notes" },
+    lists: { name: "the lists", visit: "read the lists" },
+    crates: { name: "Crates", unit: "puzzle" },
+    mixtapes: { name: "Mixtapes", unit: "round" },
+  };
   let data = null;
   let timer = null;
 
@@ -58,7 +66,7 @@
     elements.totals.replaceChildren(
       total("Played today", `${totals.playedToday} of ${totals.people}`),
       total("Rounds today", totals.roundsToday.toLocaleString()),
-      total("Liner Notes open", `${totals.unlocked} of ${totals.people}`),
+      total("Liner Notes", `${totals.unlocked} unlocked · ${totals.seenLinerNotes} seen`),
       total("On now", totals.activeNow.toLocaleString()),
     );
   }
@@ -72,8 +80,12 @@
 
   function unlockCell(person) {
     const cell = element("td");
-    if (person.unlocked) {
-      cell.append(element("span", "wrapped-cast-value", "open"));
+    const seen = person.pages["liner-notes"];
+    if (seen) {
+      cell.append(element("span", "wrapped-cast-value", "seen"));
+      cell.title = `Opened ${plural(seen.visits, "time")}, last ${fullTime(seen.last)}`;
+    } else if (person.unlocked) {
+      cell.append(element("span", "wrapped-cast-value", "unlocked"));
     } else if (person.noGames) {
       cell.append(element("span", "wrapped-cast-value activity-muted", "no picks"));
     } else {
@@ -93,8 +105,11 @@
     const link = element("a", "", person.username);
     link.href = `/records/lists/?member=${encodeURIComponent(person.username)}`;
     name.append(link);
-    const split = Object.entries(person.games).filter(([, count]) => count > 0)
-      .map(([game, count]) => `${GAMES[game] || game} ${count}`).join(", ");
+    const split = [
+      ...Object.entries(person.games).filter(([, count]) => count > 0).map(([game, count]) => `${GAMES[game] || game} ${count}`),
+      ...["crates", "mixtapes"].filter((page) => person.pages[page])
+        .map((page) => `${PAGES[page].name} ${plural(person.pages[page].visits, PAGES[page].unit)}`),
+    ].join(", ");
     const seen = valueCell(ago(person.lastActive), person.lastActive ? fullTime(person.lastActive) : "");
     if (isNow(person.lastActive)) seen.firstChild.classList.add("activity-now");
     row.append(name, valueCell(person.today.toLocaleString()), valueCell(person.rounds.toLocaleString(), split), unlockCell(person), seen);
@@ -126,6 +141,10 @@
   function feedText(item) {
     if (item.kind === "sign-in") return `${item.username} signed in`;
     if (item.kind === "feedback") return `${item.username} sent feedback: “${String(item.detail || "").slice(0, 160)}”`;
+    if (item.kind === "visit") {
+      const page = PAGES[item.page] || { name: item.page, unit: "visit" };
+      return page.visit ? `${item.username} ${page.visit}` : `${item.username} · ${page.name} · ${plural(item.visits, page.unit)}`;
+    }
     const game = GAMES[item.game] || item.game;
     return item.finished ? `${item.username} · ${game} · ${plural(item.finished, "round")}` : `${item.username} started ${game}`;
   }
@@ -138,7 +157,7 @@
       const when = element("dt", "", from === to ? to : `${from}–${to}`);
       when.title = fullTime(item.to);
       const what = element("dd", "", feedText(item));
-      if (item.kind === "play" && isNow(item.to)) what.append(" ", element("span", "activity-now", "now"));
+      if ((item.kind === "play" || item.kind === "visit") && isNow(item.to)) what.append(" ", element("span", "activity-now", "now"));
       row.append(when, what);
       return row;
     });
@@ -152,6 +171,7 @@
     renderPeople();
     renderFeed();
     elements.updated.textContent = `Updated ${new Date(data.generatedAt).toLocaleTimeString()}`;
+    elements.visitsFrom.textContent = `Visits to Liner Notes, the lists, Crates and Mixtapes are recorded from ${fullTime(data.visitsFrom)}.`;
   }
 
   async function refresh() {

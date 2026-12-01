@@ -16,6 +16,7 @@ import {
   WRAPPED_ALGORITHM_VERSION,
   generateWrappedStats,
 } from "../_shared/records-wrapped.js";
+import { recordVisit } from "../_shared/record-activity.js";
 
 function requireGroup(user) {
   if (!user.groupId) {
@@ -184,12 +185,14 @@ async function getSnapshot(db, groupId) {
   ).bind(groupId, RECORD_SEASON).first();
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(context) {
+  const { request, env } = context;
   try {
     const user = await requireUser(env, request);
     requireGroup(user);
     const db = requireDb(env);
     await requireWrappedAccess(db, env, user);
+    recordVisit({ db, user, page: "liner-notes", context });
     const seasonInfo = await getSeason(db, user.groupId);
 
     if (seasonInfo.status === "wrapped") {
