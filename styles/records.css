@@ -2043,3 +2043,32 @@ button:disabled {
   }
 
 }
+
+/* After the ballot lock: the list reads as a finished ballot. */
+.records-ballot-closed .records-search-panel,
+.records-ballot-closed .records-save-group,
+.records-ballot-closed .pick-actions,
+.records-ballot-closed .records-empty,
+.records-ballot-closed .record-note:placeholder-shown {
+  display: none;
+}
+
+.records-ballot-closed .records-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* No × button to make room for. */
+.records-ballot-closed .pick-item {
+  padding-right: 0;
+}
+
+.records-ballot-closed .record-note {
+  padding-left: 0;
+  border-color: transparent;
+  background: transparent;
+  resize: none;
+}
+
+.records-ballot-closed .track-heart {
+  cursor: default;
+}

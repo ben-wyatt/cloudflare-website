@@ -5,6 +5,7 @@
   const elements = {
     loading: document.getElementById("records-loading"),
     intro: document.getElementById("records-intro"),
+    closedNote: document.getElementById("records-closed"),
     auth: document.getElementById("records-auth"),
     app: document.getElementById("records-app"),
     authTitle: document.getElementById("auth-title"),
@@ -47,6 +48,7 @@
     dirty: false,
     searching: false,
     saving: false,
+    closed: false,
     trackLists: new Map(),
   };
 
@@ -159,7 +161,6 @@
     }
     document.body.classList.add("records-app-active");
     elements.loading.hidden = true;
-    elements.intro.hidden = false;
     elements.auth.hidden = true;
     elements.app.hidden = false;
     elements.passwordPanel.hidden = true;
@@ -367,6 +368,7 @@
       heartGlyph.setAttribute("aria-hidden", "true");
       heart.append(heartGlyph);
       setTrackHeartState(heart, track, selectedIds.has(track.spotifyId));
+      heart.disabled = state.closed;
       heart.addEventListener("click", () => {
         toggleFavoriteTrack(album.spotifyId, track, heart, summary);
       });
@@ -482,6 +484,7 @@
       review.maxLength = 500;
       review.placeholder = "A few words on the album…";
       review.value = album.review || "";
+      review.readOnly = state.closed;
       review.addEventListener("input", () => {
         resizeReview(review);
         const storedAlbum = state.items.find((entry) => entry.spotifyId === album.spotifyId);
@@ -531,6 +534,7 @@
       review.maxLength = 500;
       review.placeholder = "A few words on the track…";
       review.value = track.review || "";
+      review.readOnly = state.closed;
       review.addEventListener("input", () => {
         resizeReview(review);
         const storedTrack = state.standouts.find((entry) => entry.spotifyId === track.spotifyId);
@@ -613,9 +617,15 @@
       }));
       state.standouts = (payload.standouts || []).map((track) => ({ ...track, type: "track" }));
       state.dirty = false;
+      // After the lock the ballot is read-only: no search, saving or removing.
+      state.closed = Boolean(payload.closed);
+      document.body.classList.toggle("records-ballot-closed", state.closed);
+      elements.intro.hidden = state.closed;
+      elements.closedNote.hidden = !state.closed;
       setMessage(elements.saveStatus, state.items.length || state.standouts.length ? "Draft loaded" : "");
       renderLists();
     } catch (error) {
+      elements.intro.hidden = false;
       setMessage(elements.saveStatus, error.message, true);
     }
   }

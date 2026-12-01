@@ -14,6 +14,19 @@ import { getSpotifyAlbum, getSpotifyTrack } from "../_shared/spotify.js";
 
 const MAX_FAVORITE_TRACKS_PER_ALBUM = 50;
 
+// Ballots close when the season leaves "open" or its locks_at time passes.
+async function isBallotClosed(db, user) {
+  if (!user.groupId) return false;
+  const season = await db.prepare(
+    `SELECT status, locks_at AS locksAt
+     FROM record_group_seasons
+     WHERE group_id = ? AND season = ?`,
+  ).bind(user.groupId, RECORD_SEASON).first();
+  if (!season) return false;
+  return (season.status && season.status !== "open")
+    || Boolean(season.locksAt && Date.parse(season.locksAt) <= Date.now());
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const user = await requireUser(env, request);
@@ -80,7 +93,8 @@ export async function onRequestGet({ request, env }) {
       explicit: Boolean(track.explicit),
     }));
 
-    return json({ season: RECORD_SEASON, items, standouts });
+    const closed = await isBallotClosed(db, user);
+    return json({ season: RECORD_SEASON, closed, items, standouts });
   } catch (error) {
     return handleApiError(error);
   }
@@ -91,16 +105,7 @@ export async function onRequestPut({ request, env, context }) {
     assertSameOrigin(request);
     const user = await requireUser(env, request);
     const db = requireDb(env);
-    const seasonState = user.groupId
-      ? await db.prepare(
-        `SELECT status, locks_at AS locksAt
-         FROM record_group_seasons
-         WHERE group_id = ? AND season = ?`,
-      ).bind(user.groupId, RECORD_SEASON).first()
-      : null;
-    const lockTimeReached = seasonState?.locksAt
-      && Date.parse(seasonState.locksAt) <= Date.now();
-    if ((seasonState?.status && seasonState.status !== "open") || lockTimeReached) {
+    if (await isBallotClosed(db, user)) {
       throw new HttpError("This season’s album picks are closed.", 409, "ballot_closed");
     }
     const body = await readJson(request);

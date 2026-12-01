@@ -16,6 +16,10 @@ I'll lock ballots on **December 1st** and then we'll play some NYTimes-style gam
 
 For questions, comments, suggestions, feature requests feel free to text me.
 
+## Ballot closed note
+
+Ballots are locked.
+
 ## Standout tracks explanation
 
 For the songs you loved from albums you were kinda meh on, or the ones that stayed in rotation and deserve specific attention.
