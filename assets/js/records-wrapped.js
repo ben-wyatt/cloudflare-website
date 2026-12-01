@@ -677,6 +677,17 @@
     return list;
   }
 
+  // The room's totals under the cast: label and number, nothing else.
+  function totalsBlock(totals) {
+    const list = element("dl", "wrapped-totals");
+    for (const { label, value } of totals) {
+      const item = element("div", "wrapped-total");
+      item.append(element("dt", "", label), element("dd", "", Number(value || 0).toLocaleString()));
+      list.append(item);
+    }
+    return list;
+  }
+
   const CAST_COLUMNS = [
     { key: "username", label: "Listener" },
     { key: "records", label: "Records" },
@@ -778,7 +789,7 @@
       id = "", title, lede, detail = "", records: rawRecords = [], notes = [], wordMap = [], links = [], status = "",
       cast = [], stat = null, ranking = [], mix = [], timeline = null, chips = [], fact = "", people = [],
       titleLines = [], axis = null, strip = null, map = null, mixes: cardMixes = [], unranked = false,
-      mixPair = null, mapFocus = "", genreMixes = null, awards = [], artWall: wall = false,
+      mixPair = null, mapFocus = "", genreMixes = null, awards = [], artWall: wall = false, totals = [],
     } = { ...card, ...view };
     const records = (rawRecords || []).map(expandRecord);
     const mixes = mixPair && genreMixes
@@ -816,6 +827,7 @@
       main.append(list);
     }
     if (cast?.length) main.append(castTable(cast));
+    if (totals?.length) main.append(totalsBlock(totals));
     if (wordMap?.length) main.append(wordMapBlock(wordMap));
     // A long run of notes goes under the ranking, so the ranking stays near the top.
     const longNotes = (notes?.length || 0) > 3;

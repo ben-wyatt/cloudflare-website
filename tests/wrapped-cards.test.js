@@ -171,6 +171,25 @@ test("Domestic flights maps the American artists by state, closer up", () => {
   assert.equal(flights.map.pins.some((pin) => pin.artists.some((artist) => artist.name === "Singer")), false);
 });
 
+test("the cast slide ends with the room's totals", () => {
+  const standouts = [
+    { userId: "alex", username: "alex", spotifyId: "shared", review: "the drums, the drums" },
+    { userId: "blair", username: "blair", spotifyId: "b2", review: "" },
+  ];
+  const favorites = [{ userId: "casey", username: "casey", spotifyAlbumId: "c1", spotifyTrackId: "t1" }];
+  const cast = generateWrappedCards({ season: 2026, picks, standouts, favorites }).find((entry) => entry.id === "cast");
+  const totals = Object.fromEntries(cast.totals.map(({ label, value }) => [label, value]));
+  assert.deepEqual(Object.keys(totals), ["Records picked", "Different records", "Different artists",
+    "Hours of music", "Standout tracks", "Starred tracks", "Notes", "Words in notes"]);
+  assert.equal(totals["Records picked"], picks.length);
+  assert.equal(totals["Different records"], new Set(picks.map((row) => row.spotifyId)).size);
+  assert.equal(totals["Standout tracks"], 2);
+  assert.equal(totals["Starred tracks"], 1);
+  const pickNotes = picks.filter((row) => String(row.review || "").trim());
+  assert.equal(totals.Notes, pickNotes.length + 1);
+  assert.ok(totals["Words in notes"] >= 4);
+});
+
 test("Band Kid and Solo Stan share one slide, from the artists' MusicBrainz types", () => {
   const cards = generateWrappedCards({ season: 2026, picks, facts });
   const band = cards.find((entry) => entry.id === "band-kid");

@@ -139,11 +139,11 @@ function card(id, title, lede, {
   detail = "", records = [], notes = [], wordMap = [], links = [], status = "", cast = [],
   stat = null, ranking = [], mix = [], timeline = null, chips = [], fact = "", people = [],
   titleLines = [], axis = null, strip = null, map = null, mixes = [], unranked = false, noDefault = false,
-  genreMixes = null, awards = [], artWall = false,
+  genreMixes = null, awards = [], artWall = false, totals = [],
 } = {}) {
   return { id, title, lede, detail, records, notes, wordMap, links, status, cast,
     stat, ranking, mix, timeline, chips, fact, people, titleLines, axis, strip, map, mixes, unranked, noDefault,
-    awards, artWall, ...(genreMixes ? { genreMixes } : {}) };
+    awards, artWall, totals, ...(genreMixes ? { genreMixes } : {}) };
 }
 
 // `view` holds the slide parts (stat, records, mix, chips, timeline, fact) to show
@@ -235,6 +235,26 @@ const plural = (count, singular, pluralForm = `${singular}s`) => `${count.toLoca
 const thousands = (value) => Math.round(value).toLocaleString("en-US");
 
 const hasNote = (row) => Boolean(String(row.review || "").trim());
+const wordCount = (value) => (String(value || "").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+
+// The room's totals, for the bottom of the cast slide.
+function roomTotals(picks, standouts, favorites) {
+  const records = uniqueBy(picks.filter((row) => row.spotifyId), (row) => row.spotifyId);
+  const minutes = records.reduce((sum, row) => sum + number(row.totalDurationMs), 0) / 60_000;
+  const notes = [...picks, ...standouts].filter(hasNote);
+  const count = (rows, keyFor) => new Set(rows.map(keyFor).filter(Boolean)).size;
+  // In pairs, for the two columns: picks, artists and hours, tracks, notes.
+  return [
+    { label: "Records picked", value: picks.filter((row) => row.spotifyId).length },
+    { label: "Different records", value: records.length },
+    { label: "Different artists", value: count(records, (row) => String(row.artistName || "").toLocaleLowerCase("en")) },
+    { label: "Hours of music", value: Math.round(minutes / 60) },
+    { label: "Standout tracks", value: standouts.length },
+    { label: "Starred tracks", value: favorites.length },
+    { label: "Notes", value: notes.length },
+    { label: "Words in notes", value: notes.reduce((sum, row) => sum + wordCount(row.review), 0) },
+  ];
+}
 
 function castRoster(members, picks, standouts, favorites) {
   const roster = new Map();
@@ -322,7 +342,8 @@ export function generateWrappedCards({
 }) {
   const cards = [];
   if (!picks.length) return cards;
-  cards.push(card("cast", "The cast.", "", { cast: castRoster(members, picks, standouts, favorites) }));
+  cards.push(card("cast", "The cast.", "", { cast: castRoster(members, picks, standouts, favorites),
+    totals: roomTotals(picks, standouts, favorites) }));
   picks = [...picks].sort((a, b) => byName(a.username || "", b.username || "")
     || byName(a.artistName || "", b.artistName || "")
     || byName(a.name || "", b.name || "")
@@ -970,7 +991,6 @@ export function generateWrappedCards({
           })) : [] }));
   }
 
-  const wordCount = (value) => (String(value || "").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
   const noteRows = [...picks, ...standouts].filter((row) => row.userId && wordCount(row.review));
   const wordMap = noteWordMap(noteRows);
   if (wordMap.length) cards.push(card("word-map", "A map of the margins.",
