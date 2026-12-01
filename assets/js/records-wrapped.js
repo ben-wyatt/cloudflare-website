@@ -1000,6 +1000,51 @@
     }, { passive: true });
   }
 
+  // The last slide: a box for feedback and requests for next year, then Ben's own list.
+  function feedbackSlide() {
+    const template = document.getElementById("wrapped-feedback");
+    if (!template) return null;
+    const article = element("article", "wrapped-story wrapped-feedback");
+    article.setAttribute("aria-roledescription", "slide");
+    article.dataset.card = "feedback";
+    article.append(template.content.cloneNode(true));
+    const form = article.querySelector("form");
+    const text = form.querySelector("textarea");
+    const button = form.querySelector("button");
+    const status = form.querySelector(".wrapped-feedback-status");
+    const send = async () => {
+      if (button.disabled || !text.value.trim()) return;
+      button.disabled = true;
+      status.classList.remove("is-error");
+      status.textContent = "Sending…";
+      try {
+        await api("/api/feedback", { method: "POST", body: { body: text.value } });
+        text.value = "";
+        status.textContent = "Sent. Thank you!";
+      } catch (error) {
+        status.classList.add("is-error");
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void send();
+    });
+    // Enter makes a new line; Cmd or Ctrl + Enter sends.
+    text.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        void send();
+      }
+    });
+    text.addEventListener("input", () => {
+      if (!status.classList.contains("is-error")) status.textContent = "";
+    });
+    return article;
+  }
+
   function renderStories(payload) {
     elements.stories.replaceChildren();
     const cards = payload.cards || [];
@@ -1031,6 +1076,8 @@
       elements.deck.scrollTop = deckScrollTop;
     });
     slides = cards.map((card, index) => buildSlide(card, index));
+    const feedback = feedbackSlide();
+    if (feedback) slides.push(feedback);
     elements.stories.append(...slides);
     buildDeckBar();
     showSlide(slideIndex, { animate: false });

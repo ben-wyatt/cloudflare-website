@@ -92,6 +92,17 @@ Every member’s records, notes, favorite tracks, and standout songs. Choose a s
 
 The group’s listening year, told through the records and notes you left for one another. A few awards, a few coincidences, and plenty of room to disagree.
 
+## Liner Notes feedback note
+
+I'm already thinking about adding a few new features:
+
+- richer and more complete genre and music metadata for a spotify-style micro-genre-map
+- Apple Music or other streaming service API connections (dependent on platform developer permissions)
+- More games
+- More personalized data
+- Expand to more groups of people
+- robust playlist creation buttons
+
 ## Liner Notes source note
 
 Made from this group’s album picks, standout tracks, favorites and notes, with Spotify track details, Last.fm tags and audience sizes, MusicBrainz artist facts, and places from © OpenStreetMap contributors on Natural Earth and US Census maps.

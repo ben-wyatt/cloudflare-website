@@ -1183,6 +1183,83 @@ button.wrapped-rank-row:focus-visible {
   margin: 0 0 0.4rem;
 }
 
+/* The last slide: feedback for next year. */
+.wrapped-feedback-form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 44rem;
+}
+
+.wrapped-feedback-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 8rem;
+  padding: 0.55rem 0.1rem 0.65rem;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--color-border-strong);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.wrapped-feedback-form textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+.wrapped-feedback-form textarea:focus {
+  outline: 0;
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+.wrapped-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0;
+}
+
+.wrapped-feedback-actions .wrapped-text-button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.wrapped-feedback-status {
+  color: var(--color-text-muted);
+}
+
+.wrapped-feedback-status.is-error {
+  color: var(--color-danger);
+}
+
+.wrapped-feedback-note {
+  max-width: 44rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--wrapped-rule);
+  color: var(--color-text-muted);
+}
+
+.wrapped-feedback-note p,
+.wrapped-feedback-note ul {
+  margin: 0 0 0.5rem;
+}
+
+.wrapped-feedback-note ul {
+  padding-left: 1.25rem;
+}
+
+.wrapped-feedback-note li {
+  margin: 0.25rem 0;
+}
+
 .wrapped-colophon {
   margin: 1rem 0 2rem;
   padding-top: 1rem;

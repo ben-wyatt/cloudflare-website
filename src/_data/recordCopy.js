@@ -25,9 +25,13 @@ const headings = {
   "Mixtapes instructions": "mixtapesInstructions",
   "The whole room introduction": "listsIntroduction",
   "Liner Notes introduction": "wrappedIntroduction",
+  "Liner Notes feedback note": "wrappedFeedbackNote",
   "Liner Notes source note": "wrappedSourceNote",
   "Liner Notes unlock explanation": "wrappedUnlockExplanation",
 };
+
+// These sections can hold several paragraphs or a list; the rest are one line each.
+const BLOCK_KEYS = new Set(["ballotIntroduction", "wrappedFeedbackNote"]);
 
 const source = fs.readFileSync(path.join(__dirname, "record-club-copy.md"), "utf8");
 const markdown = markdownIt({ html: false, typographer: true });
@@ -42,7 +46,7 @@ function saveSection() {
   if (sections[key]) throw new Error(`Duplicate Record Club copy heading: ${currentHeading}`);
   const body = lines.join("\n").trim();
   if (!body) throw new Error(`Empty Record Club copy section: ${currentHeading}`);
-  sections[key] = key === "ballotIntroduction" ? markdown.render(body) : markdown.renderInline(body);
+  sections[key] = BLOCK_KEYS.has(key) ? markdown.render(body) : markdown.renderInline(body);
 }
 
 for (const line of source.split(/\r?\n/)) {

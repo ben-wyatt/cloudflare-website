@@ -2,8 +2,8 @@
 layout: layout.njk
 title: Liner Notes · Record Club
 permalink: "/records/wrapped/"
-pageStyles: "/styles/records-wrapped.css?v=liner-notes-4"
-pageScript: "/assets/js/records-wrapped.js?v=liner-notes-4"
+pageStyles: "/styles/records-wrapped.css?v=liner-notes-5"
+pageScript: "/assets/js/records-wrapped.js?v=liner-notes-5"
 bodyClass: "records-wrapped-page"
 pageExtraStyles: ["/styles/wrapped-unlock.css?v=unlock-2"]
 pageExtraScripts: ["/assets/js/wrapped-unlock.js?v=unlock-3"]
@@ -41,6 +41,22 @@ pageExtraScripts: ["/assets/js/wrapped-unlock.js?v=unlock-3"]
       <div id="wrapped-stories" class="wrapped-stories"></div>
       <div id="wrapped-deck-bar" class="wrapped-deck-bar" hidden></div>
     </section>
+
+    <template id="wrapped-feedback">
+      <header class="wrapped-story-head">
+        <h2>Next year.</h2>
+      </header>
+      <div class="wrapped-story-main">
+        <form class="wrapped-feedback-form" autocomplete="off">
+          <textarea name="body" aria-label="Feedback or feature requests" rows="5" maxlength="2000" placeholder="Feedback, or what you want next year" required></textarea>
+          <p class="wrapped-feedback-actions">
+            <button class="wrapped-text-button" type="submit">Send</button>
+            <span class="wrapped-feedback-status" role="status" aria-live="polite"></span>
+          </p>
+        </form>
+        <div class="wrapped-feedback-note">{{ recordCopy.wrappedFeedbackNote | safe }}</div>
+      </div>
+    </template>
 
     <footer class="wrapped-colophon">
       <p>{{ recordCopy.wrappedSourceNote | safe }}</p>
