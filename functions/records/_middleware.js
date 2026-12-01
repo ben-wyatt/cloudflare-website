@@ -1,6 +1,7 @@
 import { getSessionUser } from "../_shared/auth.js";
 import { canPlayRecordGames, isAnyGroupReleased, opensAt } from "../_shared/record-access.js";
 import { OPENING_PATH, withOpeningTime } from "../_shared/record-opening.js";
+import { ACTIVITY_PATH, canSeeActivity } from "../_shared/record-activity.js";
 
 // Pages that open with RECORD_CLUB_OPENS_AT or the RECORD_CLUB_RELEASE flag. Wrapped and the
 // lists also need the member to finish enough game rounds; their APIs check that, and the
@@ -21,6 +22,16 @@ function normalizedPath(request) {
   return pathname.endsWith("/") ? pathname : `${pathname}/`;
 }
 
+function notFound() {
+  return new Response("Not found.", {
+    status: 404,
+    headers: {
+      "content-type": "text/plain; charset=UTF-8",
+      "cache-control": "private, no-store",
+    },
+  });
+}
+
 function notOpen() {
   return new Response("The Record Club minigames are not open yet.", {
     status: 403,
@@ -38,6 +49,14 @@ export async function onRequest(context) {
   if (path === OPENING_PATH) {
     const page = await context.next();
     return page.ok ? withOpeningTime(page, env, now) : page;
+  }
+  // The owner's activity page does not exist for anyone else.
+  if (path.startsWith(ACTIVITY_PATH)) {
+    if (!canSeeActivity(await getSessionUser(env, request))) return notFound();
+    const page = await context.next();
+    const headers = new Headers(page.headers);
+    headers.set("cache-control", "private, no-store");
+    return new Response(page.body, { status: page.status, headers });
   }
   if (!RELEASED_PATHS.has(path)) return context.next();
 

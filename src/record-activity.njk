@@ -1,0 +1,51 @@
+---
+layout: layout.njk
+title: Activity · Record Club
+permalink: "/records/activity/"
+pageStyles: "/styles/records-wrapped.css?v=liner-notes-5"
+pageExtraStyles: ["/styles/record-activity.css?v=activity-1"]
+pageScript: "/assets/js/record-activity.js?v=activity-1"
+bodyClass: "records-wrapped-page record-activity-page"
+eleventyExcludeFromCollections: true
+---
+
+<section class="wrapped-shell">
+  <div id="activity-loading" class="wrapped-loading" role="status">Checking the room…</div>
+  <p id="activity-error" class="wrapped-loading" role="alert" hidden></p>
+
+  <div id="activity-app" hidden>
+    <nav class="wrapped-member-bar" aria-label="Record Club">
+      <p>Reading as <strong id="activity-member-name"></strong></p>
+      <p><a href="/records/wrapped/">Liner Notes</a> <span aria-hidden="true">·</span> <a href="/records/">Ballot</a></p>
+    </nav>
+
+    <header class="wrapped-masthead">
+      <p class="wrapped-kicker">record club · activity</p>
+      <h1>Who’s playing</h1>
+      <p id="activity-updated" class="wrapped-list-meta" role="status"></p>
+    </header>
+
+    <dl id="activity-totals" class="wrapped-totals"></dl>
+
+    <table id="activity-people" class="wrapped-cast">
+      <thead>
+        <tr>
+          <th scope="col"><span class="wrapped-cast-sort">Person</span></th>
+          <th scope="col"><span class="wrapped-cast-sort">Today</span></th>
+          <th scope="col"><span class="wrapped-cast-sort">Season</span></th>
+          <th scope="col"><span class="wrapped-cast-sort">Liner Notes</span></th>
+          <th scope="col"><span class="wrapped-cast-sort">Last seen</span></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h2 class="wrapped-kicker activity-feed-title">Today</h2>
+    <dl id="activity-feed" class="wrapped-totals activity-feed"></dl>
+    <p id="activity-feed-empty" class="wrapped-list-meta" hidden>Nothing yet today.</p>
+
+    <footer class="wrapped-colophon">
+      <p>Crates, Mixtapes and Liner Notes visits are not recorded.</p>
+    </footer>
+  </div>
+</section>

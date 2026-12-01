@@ -10,7 +10,8 @@
     "/records/guess/*",
     "/records/crates/*",
     "/records/mixtapes/*",
-    "/records/opening/*"
+    "/records/opening/*",
+    "/records/activity/*"
   ],
   "exclude": []
 }
