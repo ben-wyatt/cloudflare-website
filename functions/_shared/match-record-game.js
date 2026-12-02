@@ -79,7 +79,12 @@ export async function findMatchTarget(db, player) {
                AND target_check.spotify_album_id = decoy_item.spotify_album_id
            )
        ) >= ?
-     ORDER BY RANDOM()
+     -- The listener this player has been dealt the fewest times, at random among those.
+     ORDER BY (
+       SELECT COUNT(*)
+       FROM record_match_rounds dealt
+       WHERE dealt.player_user_id = ? AND dealt.target_user_id = candidate.id
+     ), RANDOM()
      LIMIT 1`,
   ).bind(
     player.groupId,
@@ -89,5 +94,6 @@ export async function findMatchTarget(db, player) {
     RECORD_SEASON,
     player.groupId,
     MATCH_RECORD_CHOICE_COUNT - MATCH_RECORD_ANSWER_COUNT,
+    player.id,
   ).first();
 }

@@ -81,9 +81,17 @@ async function createRound(db, player) {
          AND item.season = ?
          AND album.image_url IS NOT NULL
          AND trim(album.image_url) <> ''
-       ORDER BY RANDOM()
+       -- The listener's records this player has been dealt as answers the fewest times.
+       ORDER BY (
+         SELECT COUNT(*)
+         FROM record_match_round_albums dealt
+         JOIN record_match_rounds dealt_round ON dealt_round.id = dealt.round_id
+         WHERE dealt_round.player_user_id = ?
+           AND dealt.spotify_album_id = album.spotify_id
+           AND dealt.is_answer = 1
+       ), RANDOM()
        LIMIT ?`,
-    ).bind(target.userId, RECORD_SEASON, MATCH_RECORD_ANSWER_COUNT).all(),
+    ).bind(target.userId, RECORD_SEASON, player.id, MATCH_RECORD_ANSWER_COUNT).all(),
     db.prepare(
       `SELECT
          album.spotify_id AS spotifyId,

@@ -188,8 +188,17 @@ async function createRound(db, player, body) {
            AND source_item.spotify_album_id = li.spotify_album_id
        )`
     : "";
+  // The player gets a record they have been dealt the fewest times, at random among those,
+  // so they see every record once before any comes back.
   const answerStatement = db.prepare(
-    `SELECT
+    `WITH dealt AS (
+       SELECT dealt_item.spotify_album_id AS albumId, COUNT(*) AS times
+       FROM record_game_rounds dealt_round
+       JOIN record_list_items dealt_item ON dealt_item.id = dealt_round.answer_list_item_id
+       WHERE dealt_round.player_user_id = ?
+       GROUP BY dealt_item.spotify_album_id
+     )
+     SELECT
        MIN(li.id) AS listItemId,
        a.image_url AS coverUrl,
        COUNT(DISTINCT li.user_id) AS selectorCount,
@@ -197,6 +206,7 @@ async function createRound(db, player, body) {
      FROM record_list_items li
      JOIN record_users u ON u.id = li.user_id
      JOIN record_albums a ON a.spotify_id = li.spotify_album_id
+     LEFT JOIN dealt ON dealt.albumId = li.spotify_album_id
      WHERE li.season = ?
        AND u.group_id = ?
        AND li.user_id <> ?
@@ -207,12 +217,12 @@ async function createRound(db, player, body) {
      HAVING SUM(
        CASE WHEN trim(COALESCE(li.review, '')) <> '' THEN 1 ELSE 0 END
      ) > 0
-     ORDER BY RANDOM()
+     ORDER BY COALESCE(MAX(dealt.times), 0), RANDOM()
      LIMIT 1`,
   );
   const boundAnswer = sourceUser
-    ? answerStatement.bind(RECORD_SEASON, player.groupId, player.id, sourceUser.id)
-    : answerStatement.bind(RECORD_SEASON, player.groupId, player.id);
+    ? answerStatement.bind(player.id, RECORD_SEASON, player.groupId, player.id, sourceUser.id)
+    : answerStatement.bind(player.id, RECORD_SEASON, player.groupId, player.id);
 
   const [answer, users, scoreboard, developerSources, wrappedUnlock] = await Promise.all([
     boundAnswer.first(),
@@ -246,7 +256,9 @@ async function createRound(db, player, body) {
   const roundId = crypto.randomUUID();
   const expiresAt = new Date(now.getTime() + ROUND_TTL_MS);
   await db.batch([
-    db.prepare("DELETE FROM record_game_rounds WHERE expires_at <= ?").bind(now.toISOString()),
+    // Finished rounds stay: they are the record of what each player has been dealt.
+    db.prepare("DELETE FROM record_game_rounds WHERE expires_at <= ? AND solved_at IS NULL")
+      .bind(now.toISOString()),
     db.prepare(
       `INSERT INTO record_game_rounds
          (id, player_user_id, answer_list_item_id, clue_level, guess_count, created_at, expires_at)
