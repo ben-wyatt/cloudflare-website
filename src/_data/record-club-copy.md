@@ -126,3 +126,7 @@ Every standout song and every hearted album track from the group, shuffled and c
 ## Friend tapes explanation
 
 One playlist per member: their standout songs and hearted album tracks, shuffled.
+
+## Listen locked note
+
+Who picked each record, their notes, and the friend tapes give away the minigames’ answers, so they show up once you unlock Liner Notes.

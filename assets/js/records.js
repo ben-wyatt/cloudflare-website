@@ -160,7 +160,7 @@
     } else {
       elements.unlockCard.hidden = true;
     }
-    elements.listenLink.hidden = !user.recordClubOwner;
+    elements.listenLink.hidden = !recordClub.gamesOpen;
     document.body.classList.add("records-app-active");
     elements.loading.hidden = true;
     elements.auth.hidden = true;

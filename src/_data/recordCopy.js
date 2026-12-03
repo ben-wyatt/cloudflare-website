@@ -32,6 +32,7 @@ const headings = {
   "Spin explanation": "spinExplanation",
   "Mixtape volumes explanation": "mixtapeVolumesExplanation",
   "Friend tapes explanation": "friendTapesExplanation",
+  "Listen locked note": "listenLockedNote",
 };
 
 // These sections can hold several paragraphs or a list; the rest are one line each.

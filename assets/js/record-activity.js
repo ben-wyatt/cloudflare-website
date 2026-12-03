@@ -24,6 +24,7 @@
     lists: { name: "the lists", visit: "read the lists" },
     crates: { name: "Crates", unit: "puzzle" },
     mixtapes: { name: "Mixtapes", unit: "round" },
+    listen: { name: "Listen", visit: "opened Listen" },
   };
   let data = null;
   let timer = null;

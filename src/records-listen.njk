@@ -2,8 +2,8 @@
 layout: layout.njk
 title: Listen · Record Club
 permalink: "/records/listen/"
-pageStyles: "/styles/records-wrapped.css?v=listen-v1"
-pageScript: "/assets/js/records-listen.js?v=listen-v1"
+pageStyles: "/styles/records-wrapped.css?v=listen-v2"
+pageScript: "/assets/js/records-listen.js?v=listen-v2"
 bodyClass: "records-wrapped-page records-listen-page"
 ---
 
@@ -19,7 +19,7 @@ bodyClass: "records-wrapped-page records-listen-page"
   <div id="listen-app" hidden>
     <nav class="wrapped-member-bar" aria-label="Record Club">
       <p>Listening as <strong id="listen-member-name"></strong></p>
-      <p><a href="/records/lists/">The whole room</a> <span aria-hidden="true">·</span> <a href="/records/wrapped/">Wrapped</a> <span aria-hidden="true">·</span> <a href="/records/">Ballot</a></p>
+      <p><a href="/records/lists/">The whole room</a> <span aria-hidden="true">·</span> <a href="/records/wrapped/">Liner Notes</a> <span aria-hidden="true">·</span> <a href="/records/">Ballot</a></p>
     </nav>
 
     <header class="wrapped-masthead">
@@ -49,6 +49,7 @@ bodyClass: "records-wrapped-page records-listen-page"
           <button id="spin-heard" class="listen-heard" type="button" aria-pressed="false">Mark as heard</button>
         </div>
         <div id="spin-pickers" class="listen-pickers"></div>
+        <p id="spin-locked" class="listen-locked" hidden>{{ recordCopy.listenLockedNote | safe }} <span class="listen-locked-count"></span> <a href="/records/games/">Play the minigames →</a></p>
       </article>
 
       <details id="heard-details" class="listen-heard-list" hidden>
@@ -79,6 +80,7 @@ bodyClass: "records-wrapped-page records-listen-page"
       <h2 id="friend-tapes-title">Friend tapes</h2>
       <p class="listen-explainer">{{ recordCopy.friendTapesExplanation | safe }}</p>
       <ul id="friend-list" class="listen-tapes" aria-labelledby="friend-tapes-title"></ul>
+      <p id="friends-locked" class="listen-locked" hidden>{{ recordCopy.listenLockedNote | safe }} <span class="listen-locked-count"></span> <a href="/records/games/">Play the minigames →</a></p>
     </section>
 
     <footer class="wrapped-colophon"><p><a href="/records/">Back to your ballot ←</a></p></footer>

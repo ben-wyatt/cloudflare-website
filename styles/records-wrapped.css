@@ -1417,6 +1417,16 @@ button.wrapped-rank-row:focus-visible {
   font-size: 1rem;
 }
 
+.listen-locked {
+  grid-column: 1 / -1;
+  max-width: 66ch;
+  margin: 0.75rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
 .listen-heard-list {
   margin-top: 1.5rem;
 }

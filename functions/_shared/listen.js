@@ -1,5 +1,6 @@
 import { requireRecordClubOwner, requireUser } from "./auth.js";
 import { HttpError } from "./http.js";
+import { getWrappedUnlock, requireRecordGames } from "./record-access.js";
 import { RECORD_SEASON } from "./records-config.js";
 import { createSpotifyClient, ownerAccess, replacePlaylistItems } from "./spotify-owner.js";
 
@@ -14,13 +15,18 @@ export function isSpotifyId(value) {
   return SPOTIFY_ID.test(String(value || ""));
 }
 
-// Listen is owner-only while it is tested. Opening it to members changes only
-// this check; playlist management stays with requirePlaylistManager.
+// Listen opens with the minigames. Only the owner manages the Spotify playlists.
 export async function requireListener(env, request) {
   const user = await requireUser(env, request);
-  requireRecordClubOwner(user);
   if (!user.groupId) throw new HttpError("This account is not in a Record Club group.", 403, "group_required");
+  requireRecordGames(env, user);
   return user;
+}
+
+// Who picked a record, their notes and hearts, and each friend's tape give away the
+// minigames' answers, so they open with Liner Notes and the lists.
+export async function canSeePickers(db, user) {
+  return (await getWrappedUnlock(db, user)).unlocked;
 }
 
 export function requirePlaylistManager(user) {

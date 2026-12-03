@@ -1,5 +1,12 @@
 import { handleApiError, json, requireDb } from "../../_shared/http.js";
-import { chooseSpin, isSpotifyId, loadAlbumShelf, requireListener, summarizeShelf } from "../../_shared/listen.js";
+import {
+  canSeePickers,
+  chooseSpin,
+  isSpotifyId,
+  loadAlbumShelf,
+  requireListener,
+  summarizeShelf,
+} from "../../_shared/listen.js";
 import { RECORD_SEASON } from "../../_shared/records-config.js";
 
 export async function onRequestGet({ request, env }) {
@@ -19,6 +26,13 @@ export async function onRequestGet({ request, env }) {
     if (!choice.albumId) return json({ progress, spin: null });
 
     const entry = shelf.albums.get(choice.albumId);
+    const spin = {
+      album: entry.album,
+      allHeard: choice.allHeard,
+      heard: heardAlbumIds.includes(choice.albumId),
+    };
+    if (!(await canSeePickers(db, user))) return json({ progress, spin: { ...spin, locked: true, pickers: [] } });
+
     const favorites = await db.prepare(
       `SELECT f.user_id AS userId, f.spotify_track_id AS spotifyId, t.name
        FROM record_track_favorites f
@@ -31,9 +45,8 @@ export async function onRequestGet({ request, env }) {
     return json({
       progress,
       spin: {
-        album: entry.album,
-        allHeard: choice.allHeard,
-        heard: heardAlbumIds.includes(choice.albumId),
+        ...spin,
+        locked: false,
         pickers: entry.pickers.map((picker) => ({
           username: picker.username,
           review: picker.review,

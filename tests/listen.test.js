@@ -148,38 +148,84 @@ test("the saved Spotify sign-in is encrypted and needs the right key", async () 
   await assert.rejects(encryptToken({}, {}), { code: "spotify_token_key_missing" });
 });
 
-test("Listen is only open to the owner accounts for now", async () => {
-  const member = { id: "u2", username: "alex", groupId: "badabing" };
-  const response = await getSpin({ request: signedIn("/api/listen/spin"), env: { DB: sessionDb(member) } });
-  assert.equal(response.status, 403);
-  const anonymous = await getSpin({ request: new Request("https://example.com/api/listen/spin"), env: {} });
-  assert.equal(anonymous.status, 401);
+const OPEN = { RECORD_CLUB_OPENS_AT: "2026-01-01T00:00:00-05:00" };
+const CLOSED = { RECORD_CLUB_OPENS_AT: "2099-01-01T00:00:00-05:00" };
+const member = { id: "u2", username: "alex", groupId: "badabing" };
+const groupPicks = (sql) => {
+  if (/FROM record_list_items/.test(sql)) {
+    return [
+      { userId: "u3", username: "sam", review: "loud", spotifyId: "albumA", name: "A", artistName: "X", totalTracks: 9 },
+      { userId: "u2", username: "alex", review: "", spotifyId: "albumB", name: "B", artistName: "Y", totalTracks: 9 },
+    ];
+  }
+  if (/FROM record_track_favorites/.test(sql)) return [{ userId: "u3", spotifyId: trackId(1), name: "Song" }];
+  return [];
+};
+// 10 finished rounds unlock the spoilers; 0, in a group with rounds to play, keeps them locked.
+const rounds = (count, more = () => null) => (sql) => {
+  if (/record_game_plays/.test(sql)) return count;
+  if (/SELECT 1 AS ready/.test(sql)) return { ready: 1 };
+  return more(sql);
+};
+
+test("Listen opens for every member once the minigames open", async () => {
+  const spin = (env) => getSpin({ request: signedIn("/api/listen/spin"), env });
+  const open = await spin({ ...OPEN, DB: sessionDb(member, { all: groupPicks, first: rounds(10) }) });
+  assert.equal(open.status, 200);
+  assert.equal((await open.json()).spin.album.spotifyId, "albumA");
+  assert.equal((await spin({ ...CLOSED, DB: sessionDb(member) })).status, 403);
+  const signedOut = await getSpin({ request: new Request("https://example.com/api/listen/spin"), env: {} });
+  assert.equal(signedOut.status, 401);
 });
 
-test("Spin reads only the signed-in owner's group", async () => {
-  const owner = { id: "owner", username: "ben", groupId: "badabing" };
-  const db = sessionDb(owner, {
-    all(sql) {
-      if (/FROM record_list_items/.test(sql)) {
-        return [
-          { userId: "u2", username: "alex", review: "loud", spotifyId: "albumA", name: "A", artistName: "X", totalTracks: 9 },
-          { userId: "owner", username: "ben", review: "", spotifyId: "albumB", name: "B", artistName: "Y", totalTracks: 9 },
-        ];
-      }
-      if (/FROM record_track_favorites/.test(sql)) return [{ userId: "u2", spotifyId: trackId(1), name: "Song" }];
-      return [];
-    },
-  });
-  const response = await getSpin({ request: signedIn("/api/listen/spin"), env: { DB: db } });
-  assert.equal(response.status, 200);
-  const payload = await response.json();
-  assert.equal(payload.spin.album.spotifyId, "albumA");
+test("Spin hides who picked it until the member unlocks Liner Notes", async () => {
+  const lockedDb = sessionDb(member, { all: groupPicks, first: rounds(0) });
+  const locked = await (await getSpin({ request: signedIn("/api/listen/spin"), env: { ...OPEN, DB: lockedDb } })).json();
+  assert.equal(locked.spin.locked, true);
+  assert.deepEqual(locked.spin.pickers, []);
+  assert.ok(!lockedDb.queries.some((query) => /record_track_favorites/.test(query.sql)));
+  assert.ok(!JSON.stringify(locked).includes("sam"));
+
+  const db = sessionDb(member, { all: groupPicks, first: rounds(10) });
+  const payload = await (await getSpin({ request: signedIn("/api/listen/spin"), env: { ...OPEN, DB: db } })).json();
   assert.deepEqual(payload.progress, { heard: 0, total: 1 });
-  assert.deepEqual(payload.spin.pickers, [{ username: "alex", review: "loud", favorites: [{ spotifyId: trackId(1), name: "Song" }] }]);
-  for (const query of db.queries.filter((item) => /record_list_items|record_track_favorites/.test(item.sql))) {
+  assert.deepEqual(payload.spin.pickers, [{ username: "sam", review: "loud", favorites: [{ spotifyId: trackId(1), name: "Song" }] }]);
+  for (const query of db.queries.filter((item) => /record_list_items li|record_track_favorites f/.test(item.sql))) {
     assert.match(query.sql, /group_id = \?/);
     assert.ok(query.values.includes("badabing"));
   }
+});
+
+test("members see only playlists on Spotify, and friend tapes once unlocked", async () => {
+  const all = (sql) => {
+    if (/FROM record_groups/.test(sql)) return [{ name: "Badabing" }];
+    if (/FROM record_users/.test(sql)) return [{ userId: "u2", username: "alex" }, { userId: "u3", username: "sam" }];
+    if (/record_standout_tracks/.test(sql)) {
+      return [{ userId: "u2", spotifyId: trackId(1), durationMs: 200_000 }, { userId: "u3", spotifyId: trackId(2), durationMs: 200_000 }];
+    }
+    if (/FROM record_playlists/.test(sql)) {
+      return [{ key: "mixtape:1", spotifyPlaylistId: "p1", spotifyOwnerId: "ben", contentHash: "old", trackCount: 2 }];
+    }
+    return [];
+  };
+  const seed = (sql) => (/record_playlist_shuffles/.test(sql) ? { seed: "s" } : null);
+  const { onRequestGet: getPlaylists } = await import("../functions/api/listen/playlists/index.js");
+  const get = (count) => getPlaylists({
+    request: signedIn("/api/listen/playlists"),
+    env: { ...OPEN, DB: sessionDb(member, { all, first: rounds(count, seed) }) },
+  }).then((response) => response.json());
+
+  const locked = await get(0);
+  assert.equal(locked.friendsLocked, true);
+  assert.deepEqual(locked.friends, []);
+  assert.deepEqual(locked.mixtapes.map((tape) => tape.spotifyPlaylistId), ["p1"]);
+  assert.equal(locked.mixtapes[0].status, undefined);
+  assert.equal(locked.spotify, undefined);
+  assert.ok(!JSON.stringify(locked).includes("sam"));
+
+  const unlocked = await get(10);
+  assert.equal(unlocked.friendsLocked, false);
+  assert.deepEqual(unlocked.friends, []); // Nobody's tape is on Spotify yet.
 });
 
 test("Heard It only accepts records on the group's lists", async () => {
@@ -210,16 +256,14 @@ test("playlist sync rejects keys that are not playlists", async () => {
   assert.equal(response.status, 400);
 });
 
-test("the Listen page does not exist for anyone but the owner accounts", async () => {
+test("the Listen page opens with the minigames", async () => {
   const { onRequest } = await import("../functions/records/_middleware.js");
-  const visit = (user) => onRequest({
-    env: { DB: sessionDb(user) },
+  const visit = (env, user) => onRequest({
+    env: { ...env, DB: sessionDb(user) },
     request: signedIn("/records/listen/"),
-    next: async () => new Response("listen page", { headers: { "cache-control": "public, max-age=600" } }),
+    next: async () => new Response("listen page"),
   });
-  assert.equal((await visit({ id: "u2", username: "alex", groupId: "badabing" })).status, 404);
-  assert.equal((await visit(null)).status, 404);
-  const owner = await visit({ id: "owner", username: "ben", groupId: "badabing" });
-  assert.equal(owner.status, 200);
-  assert.equal(owner.headers.get("cache-control"), "private, no-store");
+  assert.equal((await visit(OPEN, member)).status, 200);
+  assert.equal((await visit(CLOSED, member)).status, 403);
+  assert.equal((await visit(CLOSED, { id: "owner", username: "ben", groupId: "badabing" })).status, 200);
 });

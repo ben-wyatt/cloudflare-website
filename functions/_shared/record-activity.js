@@ -16,7 +16,13 @@ export const VISITS_RECORDED_FROM = "2026-12-01T16:22:00.000Z";
 // Pages whose visits are recorded, and how close two calls must be to count as one visit.
 // Liner Notes asks for its data twice when it is still filling in Spotify details; Crates and
 // Mixtapes ask once per round.
-const VISIT_MERGE_MS = { "liner-notes": 2 * 60 * 1000, lists: 2 * 60 * 1000, crates: 5000, mixtapes: 5000 };
+const VISIT_MERGE_MS = {
+  "liner-notes": 2 * 60 * 1000,
+  lists: 2 * 60 * 1000,
+  crates: 5000,
+  mixtapes: 5000,
+  listen: 2 * 60 * 1000,
+};
 export const VISIT_PAGES = Object.freeze(Object.keys(VISIT_MERGE_MS));
 
 export function canSeeActivity(user) {

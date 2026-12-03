@@ -20,6 +20,8 @@
     webLink: byId("spin-web"),
     heardButton: byId("spin-heard"),
     pickers: byId("spin-pickers"),
+    spinLocked: byId("spin-locked"),
+    friendsLocked: byId("friends-locked"),
     heardDetails: byId("heard-details"),
     heardCount: byId("heard-count"),
     heardList: byId("heard-list"),
@@ -40,6 +42,7 @@
   let current = null;
   let playlists = null;
   let syncing = false;
+  let unlock = { unlocked: true, remaining: 0 };
 
   const CONNECT_MESSAGES = {
     connected: "Spotify is connected.",
@@ -140,6 +143,7 @@
     elements.webLink.href = webUrl("album", album.spotifyId);
     renderHeardButton();
 
+    elements.spinLocked.hidden = !spin.locked;
     elements.pickers.replaceChildren(...spin.pickers.map((picker) => {
       const section = element("section", "listen-picker");
       section.append(element("h4", "", `Picked by ${picker.username}`));
@@ -235,9 +239,10 @@
     const friends = playlists.friends.filter(visible);
     elements.mixtapes.replaceChildren(...mixtapes.map((tape) => tapeItem(`Vol. ${tape.volume}`, tape)));
     elements.friends.replaceChildren(...friends.map((tape) => tapeItem(`${tape.username}'s tape`, tape)));
-    elements.playlistsMessage.textContent = mixtapes.length
-      ? ""
-      : "No mixtapes yet. They fill up as people pick standout tracks and heart album tracks.";
+    elements.friendsLocked.hidden = !playlists.friendsLocked;
+    if (mixtapes.length) elements.playlistsMessage.textContent = "";
+    else if (canManage) elements.playlistsMessage.textContent = "No mixtapes yet. They fill up as people pick standout tracks and heart album tracks.";
+    else elements.playlistsMessage.textContent = "Your group's playlists aren't on Spotify yet.";
 
     elements.admin.hidden = !canManage;
     if (!canManage) return;
@@ -345,9 +350,16 @@
   async function start() {
     try {
       const session = await api("/api/auth/me");
-      if (!session.authenticated || !session.user.recordClubOwner) return showGate();
+      if (!session.authenticated) return showGate();
+      if (!session.user.recordClub?.gamesOpen) return showGate("Listen opens with the Record Club minigames.");
       const [shelf] = await Promise.all([api("/api/listen"), loadPlaylistsQuietly()]);
       canManage = shelf.canManage;
+      unlock = shelf.unlock || unlock;
+      for (const count of document.querySelectorAll(".listen-locked-count")) {
+        count.textContent = unlock.remaining
+          ? `${plural(unlock.remaining, "more round")} to go.`
+          : "";
+      }
       elements.memberName.textContent = shelf.user.username;
       elements.season.textContent = shelf.season;
       renderShelf(shelf);
