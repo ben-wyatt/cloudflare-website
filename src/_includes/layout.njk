@@ -29,6 +29,12 @@
       root.classList.add(theme);
     })();
   </script>
+  {% if page.url and page.url.startsWith("/records/") %}
+  {# Members save Record Club to their phones' home screens; scripts/record-club-icons.py draws these. #}
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/record-club-32.png">
+  <link rel="apple-touch-icon" href="/assets/icons/record-club-180.png">
+  <meta name="apple-mobile-web-app-title" content="Record Club">
+  {% endif %}
   <link rel="preload" href="/assets/fonts/inconsolata.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles/main.css">
   <link rel="stylesheet" href="/styles/palettes.css">
