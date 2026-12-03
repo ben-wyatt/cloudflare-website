@@ -124,7 +124,7 @@ export async function resolveAccessGroup(env, candidate) {
   };
 }
 
-function getCookie(request, name) {
+export function getCookie(request, name) {
   const cookieHeader = request.headers.get("cookie") || "";
   for (const cookie of cookieHeader.split(";")) {
     const separator = cookie.indexOf("=");

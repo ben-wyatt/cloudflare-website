@@ -1,6 +1,9 @@
 # Copy this file to .dev.vars for local development. Never commit .dev.vars.
 SPOTIFY_CLIENT_ID="your-spotify-client-id"
 SPOTIFY_CLIENT_SECRET="your-spotify-client-secret"
+# Base64 of 32 random bytes; encrypts the saved Spotify sign-in for Listen playlists.
+# Make one with: openssl rand -base64 32
+SPOTIFY_TOKEN_KEY="base64-32-byte-key"
 LASTFM_API_KEY="your-lastfm-api-key"
 DEV_ENVIRONMENT_ACCESS_CODE="the-code-for-synthetic-development-users"
 WYATT_FAM_ACCESS_CODE="the-code-for-wyatt-family"

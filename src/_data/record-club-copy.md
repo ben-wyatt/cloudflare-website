@@ -110,3 +110,19 @@ Made from this group’s album picks, standout tracks, favorites and notes, with
 ## Liner Notes unlock explanation
 
 Liner Notes includes everyone’s full lists, and the lists give away the minigames’ answers. So play first: every finished round of Return to Sender, Staff Picks or Flip Side counts, win or lose.
+
+## Listen introduction
+
+Put the group's records on. Spin one you haven't heard, keep track of what you've played, and take everyone's favorite songs with you as Spotify playlists.
+
+## Spin explanation
+
+Spin picks a record someone else chose. It skips your own picks and anything you've marked as heard, so the stack gets shorter as you go.
+
+## Mixtape volumes explanation
+
+Every standout song and every hearted album track from the group, shuffled and cut into CD-length volumes.
+
+## Friend tapes explanation
+
+One playlist per member: their standout songs and hearted album tracks, shuffled.

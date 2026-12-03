@@ -1,4 +1,4 @@
-import { getSessionUser } from "../_shared/auth.js";
+import { getSessionUser, isRecordClubOwner } from "../_shared/auth.js";
 import { canPlayRecordGames, isAnyGroupReleased, opensAt } from "../_shared/record-access.js";
 import { OPENING_PATH, withOpeningTime } from "../_shared/record-opening.js";
 import { ACTIVITY_PATH, canSeeActivity } from "../_shared/record-activity.js";
@@ -16,6 +16,9 @@ const RELEASED_PATHS = new Set([
   "/records/crates/",
   "/records/mixtapes/",
 ]);
+
+// Listen is Ben's own preview for now (ben and ben_dev).
+const LISTEN_PATH = "/records/listen/";
 
 function normalizedPath(request) {
   const pathname = new URL(request.url).pathname;
@@ -53,6 +56,13 @@ export async function onRequest(context) {
   // The owner's activity page does not exist for anyone else.
   if (path.startsWith(ACTIVITY_PATH)) {
     if (!canSeeActivity(await getSessionUser(env, request))) return notFound();
+    const page = await context.next();
+    const headers = new Headers(page.headers);
+    headers.set("cache-control", "private, no-store");
+    return new Response(page.body, { status: page.status, headers });
+  }
+  if (path.startsWith(LISTEN_PATH)) {
+    if (!isRecordClubOwner(await getSessionUser(env, request))) return notFound();
     const page = await context.next();
     const headers = new Headers(page.headers);
     headers.set("cache-control", "private, no-store");

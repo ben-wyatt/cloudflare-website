@@ -1,0 +1,86 @@
+---
+layout: layout.njk
+title: Listen · Record Club
+permalink: "/records/listen/"
+pageStyles: "/styles/records-wrapped.css?v=listen-v1"
+pageScript: "/assets/js/records-listen.js?v=listen-v1"
+bodyClass: "records-wrapped-page records-listen-page"
+---
+
+<section class="wrapped-shell" aria-labelledby="listen-title">
+  <div id="listen-loading" class="wrapped-loading" role="status">Warming up the turntable…</div>
+
+  <section id="listen-gate" class="wrapped-gate" hidden aria-labelledby="listen-gate-title">
+    <h1 id="listen-gate-title">The turntable is inside.</h1>
+    <p id="listen-gate-message">Sign in through Record Club to listen with your group.</p>
+    <p><a href="/records/">Go to Record Club →</a></p>
+  </section>
+
+  <div id="listen-app" hidden>
+    <nav class="wrapped-member-bar" aria-label="Record Club">
+      <p>Listening as <strong id="listen-member-name"></strong></p>
+      <p><a href="/records/lists/">The whole room</a> <span aria-hidden="true">·</span> <a href="/records/wrapped/">Wrapped</a> <span aria-hidden="true">·</span> <a href="/records/">Ballot</a></p>
+    </nav>
+
+    <header class="wrapped-masthead">
+      <p class="wrapped-kicker">record club · <span id="listen-season">2026</span></p>
+      <h1 id="listen-title">Listen</h1>
+      <p class="listen-intro">{{ recordCopy.listenIntroduction | safe }}</p>
+    </header>
+
+    <section class="listen-section" aria-labelledby="spin-title">
+      <h2 id="spin-title">Spin</h2>
+      <p class="listen-explainer">{{ recordCopy.spinExplanation | safe }}</p>
+      <p id="listen-progress" class="listen-progress" role="status"></p>
+      <div class="listen-meter" aria-hidden="true"><span id="listen-meter-fill"></span></div>
+      <button id="spin-button" class="listen-primary" type="button">Spin a record</button>
+      <p id="spin-message" class="listen-message" role="status" aria-live="polite"></p>
+
+      <article id="spin-record" class="listen-record" hidden aria-labelledby="spin-name">
+        <img id="spin-cover" class="listen-cover" alt="" width="200" height="200" decoding="async">
+        <div class="listen-record-body">
+          <p id="spin-kicker" class="wrapped-kicker"></p>
+          <h3 id="spin-name"></h3>
+          <p id="spin-meta" class="wrapped-list-meta"></p>
+          <p class="listen-open">
+            <a id="spin-app" href="#">Open in the Spotify app</a>
+            <a id="spin-web" href="#" target="_blank" rel="noopener">Open on the web ↗</a>
+          </p>
+          <button id="spin-heard" class="listen-heard" type="button" aria-pressed="false">Mark as heard</button>
+        </div>
+        <div id="spin-pickers" class="listen-pickers"></div>
+      </article>
+
+      <details id="heard-details" class="listen-heard-list" hidden>
+        <summary>Records you've heard (<span id="heard-count">0</span>)</summary>
+        <ul id="heard-list"></ul>
+      </details>
+    </section>
+
+    <section id="playlists" class="listen-section" aria-labelledby="mixtapes-title">
+      <h2 id="mixtapes-title">Mixtape volumes</h2>
+      <p class="listen-explainer">{{ recordCopy.mixtapeVolumesExplanation | safe }}</p>
+
+      <section id="playlist-admin" class="listen-admin" hidden aria-labelledby="admin-title">
+        <h3 id="admin-title">Spotify playlists</h3>
+        <p id="spotify-status" class="wrapped-list-meta"></p>
+        <p class="listen-admin-actions">
+          <button id="sync-button" class="listen-primary" type="button" hidden>Update playlists on Spotify</button>
+          <a id="spotify-connect" href="/api/listen/spotify/connect">Connect Spotify</a>
+          <button id="reshuffle-button" class="listen-text-button" type="button" hidden>Reshuffle</button>
+          <button id="spotify-disconnect" class="listen-text-button" type="button" hidden>Disconnect</button>
+        </p>
+        <p id="sync-message" class="listen-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <p id="playlists-message" class="listen-message" role="status"></p>
+      <ol id="mixtape-list" class="listen-tapes" aria-label="Mixtape volumes"></ol>
+
+      <h2 id="friend-tapes-title">Friend tapes</h2>
+      <p class="listen-explainer">{{ recordCopy.friendTapesExplanation | safe }}</p>
+      <ul id="friend-list" class="listen-tapes" aria-labelledby="friend-tapes-title"></ul>
+    </section>
+
+    <footer class="wrapped-colophon"><p><a href="/records/">Back to your ballot ←</a></p></footer>
+  </div>
+</section>

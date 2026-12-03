@@ -11,7 +11,8 @@
     "/records/crates/*",
     "/records/mixtapes/*",
     "/records/opening/*",
-    "/records/activity/*"
+    "/records/activity/*",
+    "/records/listen/*"
   ],
   "exclude": []
 }

@@ -28,6 +28,10 @@ const headings = {
   "Liner Notes feedback note": "wrappedFeedbackNote",
   "Liner Notes source note": "wrappedSourceNote",
   "Liner Notes unlock explanation": "wrappedUnlockExplanation",
+  "Listen introduction": "listenIntroduction",
+  "Spin explanation": "spinExplanation",
+  "Mixtape volumes explanation": "mixtapeVolumesExplanation",
+  "Friend tapes explanation": "friendTapesExplanation",
 };
 
 // These sections can hold several paragraphs or a list; the rest are one line each.

@@ -1272,6 +1272,234 @@ button.wrapped-rank-row:focus-visible {
   margin: 0.35rem 0;
 }
 
+/* Listen: Spin, Heard It, and the group's Spotify playlists. */
+.listen-intro {
+  max-width: 60ch;
+  margin: 0 auto;
+  color: var(--color-text-muted);
+}
+
+.listen-section {
+  padding: 1.5rem 0 2rem;
+  border-top: 1px solid var(--color-border-strong);
+  scroll-margin-top: 1rem;
+}
+
+.listen-section h2 {
+  margin: 0 0 0.4rem;
+}
+
+.listen-section h2 + .listen-explainer {
+  margin-top: 0;
+}
+
+.listen-explainer {
+  max-width: 66ch;
+}
+
+.listen-progress {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.listen-meter {
+  height: 4px;
+  margin: 0.4rem 0 1.1rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-surface-sunken);
+}
+
+.listen-meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.3s ease;
+}
+
+.listen-primary {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.listen-primary:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.listen-primary:disabled,
+.listen-text-button:disabled,
+.listen-heard:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.listen-text-button,
+.listen-heard {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link-internal);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.listen-heard[aria-pressed="true"] {
+  color: var(--color-success);
+  text-decoration: none;
+}
+
+.listen-message {
+  min-height: 1.5em;
+  margin: 0.6rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.listen-message:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.listen-record {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.listen-cover {
+  width: 200px;
+  height: 200px;
+  border-radius: 4px;
+  background: var(--color-surface-sunken);
+  object-fit: cover;
+}
+
+.listen-cover[hidden] + .listen-record-body {
+  grid-column: 1 / -1;
+}
+
+.listen-record h3 {
+  margin: 0.2rem 0;
+}
+
+.listen-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.9rem 0 0.6rem;
+}
+
+.listen-pickers {
+  grid-column: 1 / -1;
+}
+
+.listen-picker {
+  padding: 0.8rem 0 0.2rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.listen-picker h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.listen-heard-list {
+  margin-top: 1.5rem;
+}
+
+.listen-heard-list summary {
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.listen-heard-list ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listen-heard-list li,
+.listen-tapes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.listen-tapes {
+  margin: 0.75rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.listen-tape-meta {
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+
+.listen-tape-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  font-size: 0.9rem;
+}
+
+.listen-admin {
+  margin: 1rem 0 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-soft);
+}
+
+.listen-admin h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.listen-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0.75rem 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listen-meter span {
+    transition: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .listen-record {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .listen-cover {
+    width: min(100%, 280px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
 [hidden] {
   display: none !important;
 }

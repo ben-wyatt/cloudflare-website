@@ -23,6 +23,7 @@
     wrappedLink: document.getElementById("records-wrapped-link"),
     gameLink: document.getElementById("record-game-link"),
     unlockCard: document.getElementById("records-unlock"),
+    listenLink: document.getElementById("records-listen-link"),
     logoutButton: document.getElementById("logout-button"),
     searchForm: document.getElementById("album-search-form"),
     searchInput: document.getElementById("album-search"),
@@ -159,6 +160,7 @@
     } else {
       elements.unlockCard.hidden = true;
     }
+    elements.listenLink.hidden = !user.recordClubOwner;
     document.body.classList.add("records-app-active");
     elements.loading.hidden = true;
     elements.auth.hidden = true;
