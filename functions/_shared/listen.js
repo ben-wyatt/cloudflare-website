@@ -181,12 +181,16 @@ export async function loadAlbumShelf(db, user) {
   return { albums, ownAlbumIds, heardRows: heardResult.results || [] };
 }
 
-export function summarizeShelf({ albums, ownAlbumIds, heardRows }) {
+// pickedBy stays empty unless the member may see who picked what (canSeePickers).
+export function summarizeShelf({ albums, ownAlbumIds, heardRows }, { showPickers = false } = {}) {
   const own = new Set(ownAlbumIds);
   const heard = heardRows.filter((row) => albums.has(row.albumId) && !own.has(row.albumId));
   return {
     progress: { heard: heard.length, total: [...albums.keys()].filter((id) => !own.has(id)).length },
-    heardAlbums: heard.map((row) => ({ ...albums.get(row.albumId).album, heardAt: row.heardAt })),
+    heardAlbums: heard.map((row) => {
+      const { album, pickers } = albums.get(row.albumId);
+      return { ...album, heardAt: row.heardAt, pickedBy: showPickers ? pickers.map((picker) => picker.username) : [] };
+    }),
   };
 }
 

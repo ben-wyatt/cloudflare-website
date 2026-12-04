@@ -1,5 +1,5 @@
 import { HttpError, assertSameOrigin, handleApiError, json, readJson, requireDb } from "../../_shared/http.js";
-import { isSpotifyId, loadAlbumShelf, requireListener, summarizeShelf } from "../../_shared/listen.js";
+import { canSeePickers, isSpotifyId, loadAlbumShelf, requireListener, summarizeShelf } from "../../_shared/listen.js";
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -26,7 +26,8 @@ export async function onRequestPost({ request, env }) {
         .bind(user.id, albumId).run();
     }
 
-    return json({ albumId, heard: body.heard, ...summarizeShelf(await loadAlbumShelf(db, user)) });
+    const [updated, showPickers] = await Promise.all([loadAlbumShelf(db, user), canSeePickers(db, user)]);
+    return json({ albumId, heard: body.heard, ...summarizeShelf(updated, { showPickers }) });
   } catch (error) {
     return handleApiError(error);
   }

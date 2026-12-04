@@ -196,6 +196,33 @@ test("Spin hides who picked it until the member unlocks Liner Notes", async () =
   }
 });
 
+test("the heard list names who picked each record once unlocked", async () => {
+  const all = (sql) => {
+    if (/FROM record_heard_albums/.test(sql)) return [{ albumId: "albumA", heardAt: "2026-12-02T00:00:00.000Z" }];
+    return groupPicks(sql);
+  };
+  const { onRequestGet: getListen } = await import("../functions/api/listen/index.js");
+  const load = (count) => getListen({
+    request: signedIn("/api/listen"),
+    env: { ...OPEN, DB: sessionDb(member, { all, first: rounds(count) }) },
+  }).then((response) => response.json());
+  const mark = (count) => postHeard({
+    request: signedIn("/api/listen/heard", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "https://example.com" },
+      body: JSON.stringify({ albumId: "albumA", heard: true }),
+    }),
+    env: { ...OPEN, DB: sessionDb(member, { all, first: rounds(count) }) },
+  }).then((response) => response.json());
+
+  for (const request of [load, mark]) {
+    assert.deepEqual((await request(10)).heardAlbums.map((album) => album.pickedBy), [["sam"]]);
+    const locked = await request(0);
+    assert.deepEqual(locked.heardAlbums.map((album) => album.pickedBy), [[]]);
+    assert.ok(!JSON.stringify(locked).includes("sam"));
+  }
+});
+
 test("members see only playlists on Spotify, and friend tapes once unlocked", async () => {
   const all = (sql) => {
     if (/FROM record_groups/.test(sql)) return [{ name: "Badabing" }];

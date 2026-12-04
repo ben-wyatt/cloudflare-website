@@ -115,7 +115,8 @@
     elements.heardList.replaceChildren(...heardAlbums.map((album) => {
       const item = element("li");
       const title = element("span");
-      title.append(link(webUrl("album", album.spotifyId), album.name, true), ` · ${album.artistName}`);
+      const details = [album.artistName, album.pickedBy?.join(", ")].filter(Boolean);
+      title.append(link(webUrl("album", album.spotifyId), album.name, true), ...details.map((detail) => ` · ${detail}`));
       const undo = element("button", "listen-text-button", "Unmark");
       undo.type = "button";
       undo.addEventListener("click", () => setHeard(album.spotifyId, false, undo));

@@ -17,7 +17,7 @@ export async function onRequestGet(context) {
       user: { username: user.username },
       canManage: isRecordClubOwner(user),
       unlock: { unlocked: unlock.unlocked, remaining: Math.max(0, unlock.required - unlock.played) },
-      ...summarizeShelf(shelf),
+      ...summarizeShelf(shelf, { showPickers: unlock.unlocked }),
     });
   } catch (error) {
     return handleApiError(error);
