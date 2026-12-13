@@ -2,8 +2,8 @@
 layout: layout.njk
 title: Record Club 2026
 permalink: "/records/"
-pageStyles: "/styles/records.css?v=ballot-closed"
-pageScript: "/assets/js/records.js?v=listen-open"
+pageStyles: "/styles/records.css?v=ballot-share-2"
+pageScript: "/assets/js/records.js?v=ballot-share"
 bodyClass: "records-page"
 pageExtraStyles: ["/styles/wrapped-unlock.css?v=unlock-2"]
 pageExtraScripts: ["/assets/js/wrapped-unlock.js?v=unlock-3"]
@@ -126,6 +126,20 @@ pageExtraScripts: ["/assets/js/wrapped-unlock.js?v=unlock-3"]
             <button id="save-list-button" class="records-primary" type="button">Save draft</button>
           </div>
         </div>
+
+        <section id="ballot-share" class="ballot-share" hidden aria-labelledby="ballot-share-title">
+          <p id="ballot-share-title" class="records-eyebrow">sharing · <span id="ballot-share-state">private</span></p>
+          <p id="ballot-share-private-note" class="ballot-share-note">{{ recordCopy.ballotShareNote | safe }}</p>
+          <p id="ballot-share-public-note" class="ballot-share-note" hidden>{{ recordCopy.ballotPublicNote | safe }}</p>
+          <div id="ballot-share-link" class="ballot-share-link" hidden>
+            <input id="ballot-share-url" type="text" readonly aria-label="Public link to your ballot">
+            <button id="ballot-share-copy" class="records-text-button" type="button">Copy link</button>
+          </div>
+          <p class="ballot-share-actions">
+            <button id="ballot-share-toggle" class="records-text-button" type="button">Make public</button>
+            <span id="ballot-share-status" class="records-save-status" role="status" aria-live="polite"></span>
+          </p>
+        </section>
 
         <ul id="album-list" class="pick-list" aria-label="Your album picks"></ul>
         <div id="empty-list" class="records-empty">

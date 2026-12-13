@@ -2072,3 +2072,59 @@ button:disabled {
 .records-ballot-closed .track-heart {
   cursor: default;
 }
+
+/* A finished ballot can be made public: a link anyone can open, signed in or not. */
+.ballot-share {
+  margin: 0 0 1rem;
+  padding: 0.85rem 0 0.1rem;
+}
+
+.ballot-share-note {
+  margin: 0.35rem 0 0;
+  max-width: 62ch;
+  color: var(--em-color);
+}
+
+.ballot-share-link {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: 0.6rem;
+}
+
+.ballot-share-link input {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.4rem 0.1rem 0.5rem;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--records-line-strong);
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.ballot-share-link input:focus {
+  outline: 0;
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+.ballot-share-actions {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0.6rem 0 0;
+}
+
+.ballot-share .records-text-button {
+  padding: 0;
+}
+
+.ballot-share .records-text-button:disabled {
+  color: var(--em-color);
+  cursor: default;
+}

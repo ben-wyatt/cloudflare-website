@@ -37,6 +37,15 @@
     standoutCount: document.getElementById("standout-count"),
     saveButton: document.getElementById("save-list-button"),
     saveStatus: document.getElementById("save-status"),
+    share: document.getElementById("ballot-share"),
+    shareState: document.getElementById("ballot-share-state"),
+    sharePrivateNote: document.getElementById("ballot-share-private-note"),
+    sharePublicNote: document.getElementById("ballot-share-public-note"),
+    shareLink: document.getElementById("ballot-share-link"),
+    shareUrl: document.getElementById("ballot-share-url"),
+    shareCopy: document.getElementById("ballot-share-copy"),
+    shareToggle: document.getElementById("ballot-share-toggle"),
+    shareStatus: document.getElementById("ballot-share-status"),
   };
 
   if (!elements.loading) return;
@@ -50,6 +59,8 @@
     searching: false,
     saving: false,
     closed: false,
+    sharePath: null,
+    sharing: false,
     trackLists: new Map(),
   };
 
@@ -106,6 +117,9 @@
     state.items = [];
     state.standouts = [];
     state.results = [];
+    state.sharePath = null;
+    elements.share.hidden = true;
+    setMessage(elements.shareStatus);
     state.trackLists.clear();
     document.body.classList.remove("records-app-active");
     elements.loading.hidden = true;
@@ -608,6 +622,52 @@
     renderLists();
   }
 
+  // A finished ballot can be made public: anyone with its link can read it, signed in or not.
+  function renderShare() {
+    const canShare = state.closed && state.items.length > 0;
+    elements.share.hidden = !canShare;
+    if (!canShare) return;
+    const isPublic = Boolean(state.sharePath);
+    elements.shareState.textContent = isPublic ? "public" : "private";
+    elements.sharePrivateNote.hidden = isPublic;
+    elements.sharePublicNote.hidden = !isPublic;
+    elements.shareLink.hidden = !isPublic;
+    elements.shareUrl.value = isPublic ? `${location.origin}${state.sharePath}` : "";
+    elements.shareToggle.textContent = isPublic ? "Make private" : "Make public";
+    elements.shareToggle.disabled = state.sharing;
+  }
+
+  async function toggleShare() {
+    if (state.sharing) return;
+    const makePublic = !state.sharePath;
+    state.sharing = true;
+    renderShare();
+    setMessage(elements.shareStatus, makePublic ? "Making public…" : "Making private…");
+    try {
+      const result = await api("/api/ballot-share", { method: "PUT", body: { public: makePublic } });
+      state.sharePath = result.path || null;
+      setMessage(elements.shareStatus);
+    } catch (error) {
+      setMessage(elements.shareStatus, error.message, true);
+    } finally {
+      state.sharing = false;
+      renderShare();
+    }
+  }
+
+  async function copyShareLink() {
+    const url = elements.shareUrl.value;
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage(elements.shareStatus, "Link copied");
+    } catch {
+      // No clipboard access (or an older browser): select the link so it can be copied by hand.
+      elements.shareUrl.focus();
+      elements.shareUrl.select();
+      setMessage(elements.shareStatus, "Copy the link above by hand");
+    }
+  }
+
   async function loadList() {
     elements.saveButton.disabled = true;
     setMessage(elements.saveStatus, "Loading…");
@@ -624,6 +684,8 @@
       document.body.classList.toggle("records-ballot-closed", state.closed);
       elements.intro.hidden = state.closed;
       elements.closedNote.hidden = !state.closed;
+      state.sharePath = payload.sharePath || null;
+      renderShare();
       setMessage(elements.saveStatus, state.items.length || state.standouts.length ? "Draft loaded" : "");
       renderLists();
     } catch (error) {
@@ -767,6 +829,9 @@
   elements.searchInput.addEventListener("input", clearSearchResultsWhenEmpty);
   elements.searchInput.addEventListener("search", clearSearchResultsWhenEmpty);
   elements.saveButton.addEventListener("click", saveList);
+  elements.shareToggle.addEventListener("click", toggleShare);
+  elements.shareCopy.addEventListener("click", copyShareLink);
+  elements.shareUrl.addEventListener("focus", () => elements.shareUrl.select());
   window.addEventListener("resize", resizeReviews);
   window.addEventListener("beforeunload", (event) => {
     if (!state.dirty) return;

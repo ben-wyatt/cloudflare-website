@@ -1,4 +1,5 @@
 (() => {
+  const { element, plural, wordCount, coverImage, albumEntry, trackEntry } = window.RecordListEntries;
   const byId = (id) => document.getElementById(id);
   const elements = {
     loading: byId("lists-loading"),
@@ -42,42 +43,12 @@
     return payload;
   }
 
-  function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text) node.textContent = text;
-    return node;
-  }
-
-  const plural = (count, singular, pluralForm = `${singular}s`) =>
-    `${count.toLocaleString()} ${count === 1 ? singular : pluralForm}`;
   const listUrl = (username) => `/records/lists/?member=${encodeURIComponent(username)}`;
-  const wordCount = (value) =>
-    (String(value || "").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
-
-  function spotifyLink(kind, id, label) {
-    const link = element("a", "", label);
-    link.href = `https://open.spotify.com/${kind}/${encodeURIComponent(id)}`;
-    link.target = "_blank";
-    link.rel = "noopener";
-    return link;
-  }
-
   function memberLink(href, label, className = "") {
     const link = element("a", className, label);
     link.href = href;
     link.dataset.memberLink = "";
     return link;
-  }
-
-  function coverImage(imageUrl) {
-    if (!imageUrl) return element("span", "wrapped-record-placeholder", "no cover");
-    const image = element("img");
-    image.src = imageUrl;
-    image.alt = "";
-    image.loading = "lazy";
-    image.decoding = "async";
-    return image;
   }
 
   // The same shelf shape the Wrapped closing card receives from the server.
@@ -107,55 +78,6 @@
     const item = element("li");
     item.append(link);
     return item;
-  }
-
-  function entryWithCover(article, kind, row) {
-    article.classList.add("has-cover");
-    const art = element("a", "wrapped-list-cover");
-    art.href = `https://open.spotify.com/${kind}/${encodeURIComponent(row.spotifyId)}`;
-    art.target = "_blank";
-    art.rel = "noopener";
-    art.tabIndex = -1;
-    art.setAttribute("aria-hidden", "true");
-    art.append(coverImage(row.imageUrl));
-    const copy = element("div", "wrapped-list-entry-copy");
-    article.append(art, copy);
-    return copy;
-  }
-
-  function albumEntry(person, row, headingTag) {
-    const article = element("article", "wrapped-list-entry");
-    article.id = `album-note-${person.userId}-${row.spotifyId}`;
-    const copy = entryWithCover(article, "album", row);
-    const title = element(headingTag);
-    title.append(spotifyLink("album", row.spotifyId, row.name));
-    copy.append(title, element("p", "wrapped-list-meta", row.artistName
-      + (row.releaseDate ? ` · ${String(row.releaseDate).slice(0, 4)}` : "")));
-    if (row.review?.trim()) copy.append(element("p", "wrapped-list-note", row.review.trim()));
-    const favorites = person.favorites.filter((favorite) => favorite.albumSpotifyId === row.spotifyId);
-    if (favorites.length) {
-      const list = element("ul", "wrapped-list-tracks");
-      for (const favorite of favorites) {
-        const item = element("li");
-        item.append(spotifyLink("track", favorite.spotifyId, favorite.name || "Saved favorite track"));
-        list.append(item);
-      }
-      copy.append(element("p", "wrapped-list-meta",
-        favorites.length === 1 ? "Favorite track" : "Favorite tracks"), list);
-    }
-    return article;
-  }
-
-  function trackEntry(person, row, headingTag) {
-    const article = element("article", "wrapped-list-entry");
-    article.id = `track-note-${person.userId}-${row.spotifyId}`;
-    const copy = entryWithCover(article, "track", row);
-    const title = element(headingTag);
-    title.append(spotifyLink("track", row.spotifyId, row.name));
-    copy.append(title, element("p", "wrapped-list-meta",
-      `${row.artistName}${row.albumName ? ` · ${row.albumName}` : ""}`));
-    if (row.review?.trim()) copy.append(element("p", "wrapped-list-note", row.review.trim()));
-    return article;
   }
 
   function matches(row, query) {

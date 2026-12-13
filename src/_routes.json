@@ -12,7 +12,8 @@
     "/records/mixtapes/*",
     "/records/opening/*",
     "/records/activity/*",
-    "/records/listen/*"
+    "/records/listen/*",
+    "/records/ballot/*"
   ],
   "exclude": []
 }

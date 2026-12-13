@@ -5,6 +5,8 @@ const markdownIt = require("markdown-it");
 const headings = {
   "Ballot introduction": "ballotIntroduction",
   "Ballot closed note": "ballotClosedNote",
+  "Ballot share note": "ballotShareNote",
+  "Ballot public note": "ballotPublicNote",
   "Standout tracks explanation": "standoutExplanation",
   "Minigames introduction": "gamesIntroduction",
   "Minigames countdown note": "openingNote",

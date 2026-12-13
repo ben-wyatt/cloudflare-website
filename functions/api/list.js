@@ -7,25 +7,14 @@ import {
   readJson,
   requireDb,
 } from "../_shared/http.js";
+import { isBallotClosed } from "../_shared/ballot-lock.js";
+import { getShareState } from "../_shared/public-ballot.js";
 import { MAX_RECORD_ALBUMS, RECORD_SEASON } from "../_shared/records-config.js";
 import { enrichLastFmAlbum } from "../_shared/lastfm.js";
 import { enrichAlbumLanguages } from "../_shared/musicbrainz.js";
 import { getSpotifyAlbum, getSpotifyTrack } from "../_shared/spotify.js";
 
 const MAX_FAVORITE_TRACKS_PER_ALBUM = 50;
-
-// Ballots close when the season leaves "open" or its locks_at time passes.
-async function isBallotClosed(db, user) {
-  if (!user.groupId) return false;
-  const season = await db.prepare(
-    `SELECT status, locks_at AS locksAt
-     FROM record_group_seasons
-     WHERE group_id = ? AND season = ?`,
-  ).bind(user.groupId, RECORD_SEASON).first();
-  if (!season) return false;
-  return (season.status && season.status !== "open")
-    || Boolean(season.locksAt && Date.parse(season.locksAt) <= Date.now());
-}
 
 export async function onRequestGet({ request, env }) {
   try {
@@ -94,7 +83,8 @@ export async function onRequestGet({ request, env }) {
     }));
 
     const closed = await isBallotClosed(db, user);
-    return json({ season: RECORD_SEASON, closed, items, standouts });
+    const share = await getShareState(db, user.id);
+    return json({ season: RECORD_SEASON, closed, items, standouts, sharePath: share.path });
   } catch (error) {
     return handleApiError(error);
   }

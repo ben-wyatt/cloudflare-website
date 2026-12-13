@@ -20,6 +20,14 @@ For questions, comments, suggestions, feature requests feel free to text me.
 
 Ballots are locked.
 
+## Ballot share note
+
+Make your ballot public and anyone with the link can read it, signed in or not.
+
+## Ballot public note
+
+Anyone with this link can read your ballot, signed in or not.
+
 ## Standout tracks explanation
 
 For the songs you loved from albums you were kinda meh on, or the ones that stayed in rotation and deserve specific attention.

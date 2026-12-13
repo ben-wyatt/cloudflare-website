@@ -1,0 +1,29 @@
+---
+layout: layout.njk
+title: A Record Club ballot
+permalink: "/records/ballot/"
+pageStyles: "/styles/records-wrapped.css?v=lists-v2"
+pageScript: "/assets/js/record-ballot.js?v=ballot-1"
+pageExtraScripts: ["/assets/js/record-list-entries.js?v=entries-1"]
+bodyClass: "records-wrapped-page"
+---
+
+{# Open to anyone with the link. functions/records/ballot/[token].js serves this page at
+   /records/ballot/<token>, adds the link-preview tags and marks it noindex. #}
+<section class="wrapped-shell">
+  <div id="ballot-loading" class="wrapped-loading" role="status">Opening the ballot…</div>
+
+  <section id="ballot-missing" class="wrapped-gate" hidden aria-labelledby="ballot-missing-title">
+    <h1 id="ballot-missing-title">This ballot is not public.</h1>
+    <p id="ballot-missing-message">The link may be wrong, or its owner turned sharing off.</p>
+  </section>
+
+  <article id="ballot" hidden aria-labelledby="ballot-name">
+    <header class="wrapped-masthead">
+      <p class="wrapped-kicker">record club · <span id="ballot-season"></span></p>
+      <h1 id="ballot-name" tabindex="-1"></h1>
+      <p id="ballot-summary" class="wrapped-intro"></p>
+    </header>
+    <div id="ballot-body"></div>
+  </article>
+</section>
