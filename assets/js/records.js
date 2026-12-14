@@ -59,7 +59,10 @@
     searching: false,
     saving: false,
     closed: false,
+    season: null,
     sharePath: null,
+    previewReady: false,
+    previewing: false,
     sharing: false,
     trackLists: new Map(),
   };
@@ -118,6 +121,7 @@
     state.standouts = [];
     state.results = [];
     state.sharePath = null;
+    state.previewReady = false;
     elements.share.hidden = true;
     setMessage(elements.shareStatus);
     state.trackLists.clear();
@@ -637,6 +641,32 @@
     elements.shareToggle.disabled = state.sharing;
   }
 
+  // The picture a chat app shows for the link (a 2x2 of covers and a banner) is drawn here and
+  // kept by the server. Without it the link still works; its preview shows the first cover.
+  async function makePreview() {
+    if (state.previewing || state.previewReady || !state.sharePath || !window.BallotPreview) return;
+    state.previewing = true;
+    try {
+      const picture = await window.BallotPreview.render({
+        username: state.user?.username || elements.memberName.textContent,
+        season: state.season,
+        covers: state.items.map((item) => item.imageUrl),
+      });
+      if (!picture) return;
+      const response = await fetch("/api/ballot-image", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "content-type": "image/jpeg" },
+        body: picture,
+      });
+      state.previewReady = response.ok;
+    } catch {
+      // Nothing to tell the member: the next visit tries again.
+    } finally {
+      state.previewing = false;
+    }
+  }
+
   async function toggleShare() {
     if (state.sharing) return;
     const makePublic = !state.sharePath;
@@ -646,6 +676,7 @@
     try {
       const result = await api("/api/ballot-share", { method: "PUT", body: { public: makePublic } });
       state.sharePath = result.path || null;
+      state.previewReady = Boolean(result.previewReady);
       setMessage(elements.shareStatus);
     } catch (error) {
       setMessage(elements.shareStatus, error.message, true);
@@ -653,6 +684,7 @@
       state.sharing = false;
       renderShare();
     }
+    void makePreview();
   }
 
   async function copyShareLink() {
@@ -685,7 +717,10 @@
       elements.intro.hidden = state.closed;
       elements.closedNote.hidden = !state.closed;
       state.sharePath = payload.sharePath || null;
+      state.previewReady = Boolean(payload.previewReady);
+      state.season = payload.season;
       renderShare();
+      void makePreview();
       setMessage(elements.saveStatus, state.items.length || state.standouts.length ? "Draft loaded" : "");
       renderLists();
     } catch (error) {

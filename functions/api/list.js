@@ -84,7 +84,7 @@ export async function onRequestGet({ request, env }) {
 
     const closed = await isBallotClosed(db, user);
     const share = await getShareState(db, user.id);
-    return json({ season: RECORD_SEASON, closed, items, standouts, sharePath: share.path });
+    return json({ season: RECORD_SEASON, closed, items, standouts, sharePath: share.path, previewReady: share.previewReady });
   } catch (error) {
     return handleApiError(error);
   }
